@@ -1555,7 +1555,7 @@ function noteMarks(list) {
 // 編輯圖片後檔名不變（網址才穩定），所以用 updated_at 當版本號避開瀏覽器快取
 function figSrc(f) {
   const v = (f && f.updated_at) ? `?v=${Math.round(f.updated_at)}` : '';
-  return (window.__SRC__.fig[f.id] || '');
+  return ((window.__SRC__.fig[f.id] || '') + v);
 }
 
 function renderFigures(figs, entryId) {
