@@ -1,5 +1,5 @@
 
-var CACHE = 'medkb-39c88a88c4af';
+var CACHE = 'medkb-cbba21ee2a78';
 var KEEP = /\/(app-[0-9a-f]+\.js|data-[0-9a-f]+\.json|r-[0-9a-f]+\.json|t-[0-9]+-[0-9a-f]+\.json)$/;
 
 self.addEventListener('install', function (e) {
