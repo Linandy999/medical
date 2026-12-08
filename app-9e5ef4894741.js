@@ -633,12 +633,65 @@ function tabsToMdTables(text) {
   return out.join('\n');
 }
 
+/* ---------- 筆記插入圖片：按鈕選檔、貼上截圖、拖曳圖檔 ----------
+   圖存到 web/static/noteimg/，內文插入 ![圖片](/static/noteimg/檔名)，
+   發布時 publish.sh 會把整個資料夾同步到網站的 noteimg/。 */
+async function uploadNoteImages(files) {
+  const ta = document.getElementById('noteBody');
+  const imgs = [...files].filter(f => /^image\//.test(f.type));
+  if (!ta || !imgs.length) return;
+  const links = [];
+  for (const f of imgs) {
+    const fd = new FormData(); fd.append('file', f);
+    try {
+      const res = await fetch('/api/notes/images', { method: 'POST', body: fd });
+      const r = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(r.detail || '圖片上傳失敗');
+      links.push(`![圖片](${r.url})`);
+    } catch (e) { toast(e.message, true); }
+  }
+  if (!links.length) return;
+  const a = ta.selectionStart, b = ta.selectionEnd;
+  const before = ta.value.slice(0, a), after = ta.value.slice(b);
+  const text = (before && !before.endsWith('\n') ? '\n' : '') + links.join('\n')
+    + (after.startsWith('\n') ? '' : '\n');
+  ta.value = before + text + after;
+  ta.selectionStart = ta.selectionEnd = a + text.length;
+  ta.focus();
+  toast(links.length > 1 ? `已插入 ${links.length} 張圖片` : '已插入圖片');
+}
+
+(function initNoteImages() {
+  const ta = document.getElementById('noteBody');
+  const btn = document.getElementById('noteImgBtn'), inp = document.getElementById('noteImgFile');
+  if (!ta || !btn || !inp) return;
+  btn.onclick = () => inp.click();
+  inp.onchange = async () => { await uploadNoteImages(inp.files); inp.value = ''; };
+  ta.addEventListener('dragover', ev => {
+    if (ev.dataTransfer && [...ev.dataTransfer.types].includes('Files')) {
+      ev.preventDefault(); ta.classList.add('drop-on');
+    }
+  });
+  ta.addEventListener('dragleave', () => ta.classList.remove('drop-on'));
+  ta.addEventListener('drop', ev => {
+    ta.classList.remove('drop-on');
+    const fs = ev.dataTransfer && ev.dataTransfer.files;
+    if (!fs || !fs.length) return;
+    ev.preventDefault();
+    uploadNoteImages(fs);
+  });
+})();
+
 (function initNotePaste() {
   const ta = document.getElementById('noteBody');
   if (!ta) return;
   ta.addEventListener('paste', ev => {
     const cd = ev.clipboardData;
     if (!cd) return;
+    // 剪貼簿裡有圖（截圖、從網頁複製的圖）就上傳成筆記圖片
+    // 但 Excel／Word 複製表格時剪貼簿會同時附一張預覽圖，有文字就照文字處理
+    const pics = [...(cd.files || [])].filter(f => /^image\//.test(f.type));
+    if (pics.length && !(cd.getData('text/plain') || '').trim()) { ev.preventDefault(); uploadNoteImages(pics); return; }
     const html = cd.getData('text/html'), plain = cd.getData('text/plain');
     let text = null;
     if (html && /<(table|ul|ol|li|h[1-6]|strong|b|pre|code|blockquote)\b/i.test(html)) {
@@ -669,6 +722,10 @@ function md(src) {
     .replace(/(^|[^*])\*([^*]+)\*/g, '$1<em>$2</em>')
     .replace(/`([^`]+)`/g, '<code>$1</code>')
     // [詳見：某條目](#entry-條目id-主題id)：站內跳轉，點了捲到那一則（可跨主題）
+    // ![說明](/static/noteimg/檔名)：筆記插入的圖片；發布版改成相對路徑 noteimg/檔名
+    .replace(/!\[([^\]]*)\]\(\/static\/noteimg\/([\w.\-]+)\)/g,
+             (m, t, f) => '<img class="note-img" loading="lazy" alt="' + t + '" src="'
+               + (window.__MEDKB__ ? 'noteimg/' : '/static/noteimg/') + f + '">')
     .replace(/\[([^\]]+)\]\(#entry-(\d+)-(\d+)\)/g,
              '<a href="#" class="entry-link" data-jump="$2" data-jumptopic="$3">$1</a>')
     .replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, '<a href="$2" target="_blank" rel="noreferrer">$1</a>')
@@ -3395,6 +3452,17 @@ function noteScopeTopicId() {
   return ($('#noteFollow').checked && state.topicId) ? state.topicId : null;
 }
 
+/* 筆記卡片的預覽：文字截前 260 字；圖片另外抽出來排成小縮圖，避免截斷時切到 ![…](…) 變成亂碼 */
+function notePreview(src) {
+  const pics = [];
+  const text = String(src || '').replace(/!\[[^\]]*\]\(\/static\/noteimg\/[\w.\-]+\)/g, m => {
+    pics.push(m); return '';
+  }).replace(/\n{3,}/g, '\n\n').trim();
+  return md(text.slice(0, 260))
+    + (pics.length ? `<div class="note-thumbs">${md(pics.slice(0, 4).join(' '))}`
+      + (pics.length > 4 ? `<span class="small muted">＋${pics.length - 4}</span>` : '') + '</div>' : '');
+}
+
 async function loadNotes() {
   const q = $('#noteSearch').value.trim();
   const scopeId = noteScopeTopicId();
@@ -3432,7 +3500,7 @@ async function loadNotes() {
          ${noteTarget(n) ? 'title="點一下回到對應的內文位置"' : ''}>
       <div class="nt">${n.is_correction && !saysFix(n.title) ? '<span class="fix-tag">修正</span>' : ''}${esc(n.title || '（無標題）')}
         <button class="nt-edit" data-note="${n.id}">編輯</button></div>
-      <div class="md" style="font-size:13px">${md((n.body_md || '').slice(0, 260))}</div>
+      <div class="md" style="font-size:13px">${notePreview(n.body_md)}</div>
       ${!scopeId && (n.target_topic_name || n.topic_name)
         ? `<div class="note-topic">${esc(n.target_topic_name || n.topic_name)}</div>` : ''}
       <div class="nm">${fmtTime(n.updated_at)}
@@ -5668,3 +5736,11 @@ function rvQuizEnd() {
     }
   };
 })();
+
+/* 筆記裡的圖片點一下開原圖（筆記卡片上的縮圖照舊是跳回內文位置） */
+document.addEventListener('click', ev => {
+  const img = ev.target.closest && ev.target.closest('img.note-img');
+  if (!img || img.closest('.note-card')) return;
+  ev.preventDefault();
+  window.open(img.src, '_blank', 'noopener');
+});
