@@ -144,6 +144,10 @@ select{text-overflow:ellipsis}
 .todoall .it{display:grid;grid-template-columns:28px 70px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .todoall .it b{font-variant-numeric:tabular-nums}.todoall input{width:22px;height:22px;accent-color:var(--acc)}
 .todoall small{color:var(--mute)}
+.lp-opt{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:8px}.lp-prev{max-height:30vh;overflow:auto}
+.lp-h{font-size:13px;color:var(--mute);margin:4px 0}.lp-ch{display:flex;flex-wrap:wrap;gap:6px}
+.lp-ch span{font-size:14px;border:1px solid var(--line);border-radius:6px;padding:2px 8px;background:var(--in)}.lp-ch span.H b{color:var(--hi)}.lp-ch span.L b{color:var(--lo)}.lp-ch small{color:var(--mute)}
+.lp-st{font-size:13px;color:var(--mute);align-self:center}.lp-miss{color:var(--acc)}.lp-ch span.wn{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,var(--in))}.lp-ml{font-size:13px;font-family:ui-monospace,Menlo,monospace;color:var(--mute)}
 </style>
 <div class="modal" id="modal" role="dialog" aria-modal="true"><div class="box">
   <h3 id="mt"></h3><div class="msg" id="mm"></div><textarea id="mx"></textarea>
@@ -517,7 +521,7 @@ function renderMain(){
  <section class="sec" id="s-exam"><header><h2>PE</h2><div class="acts"><button id="peSave">存入歷程</button>${histBtn('pe','')}</div></header>${fld('exam','','textarea')}${histBox('pe')}</section>
 
  <section class="sec" id="s-lab"><header><h2>Lab data</h2>
-  <div class="acts"><label class="fl" style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="cmp" style="width:auto" ${S.compact?'checked':''}> 只顯示有數值的項目</label><button id="addcol">＋ 新增一次檢驗</button>${histBtn('lab','')}</div></header>
+  <div class="acts"><label class="fl" style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="cmp" style="width:auto" ${S.compact?'checked':''}> 只顯示有數值的項目</label><button id="labPaste" class="pri">貼上 Lab</button><button id="addcol">＋ 新增一次檢驗</button>${histBtn('lab','')}</div></header>
   ${histBox('lab')}<div id="labwrap">${labTable()}</div></section>
 
  <section class="sec" id="s-cx"><header><h2>Culture</h2></header>${rows('cultures','新增培養')}</section>
@@ -572,6 +576,7 @@ M.addEventListener('click',e=>{
  if(t.dataset.hdel){snap();p.hist[t.dataset.hdel].splice(+t.dataset.i,1);save();renderMain();return}
  if(t.dataset.dcol){snap();const c=p.labs.cols.find(c=>c.id===t.dataset.dcol);p.labs.cols=p.labs.cols.filter(x=>x!==c);p.hist.lab.unshift({col:c,v:p.labs.v[c.id]||{},end:today()});delete p.labs.v[c.id];save();renderMain();return}
  if(t.id==='peSave'){if(!(p.exam||'').trim())return;snap();p.hist.pe.unshift({text:p.exam,end:today()});save();renderMain();return}
+ if(t.id==='labPaste'){openLabPaste(p);return}
  if(t.id==='addcol'){p.labs.cols.push({id:uid(),date:today(),label:'F/U'});save();renderMain();return}
  if(t.id==='cmp'){S.compact=t.checked;save();relab();return}
 
@@ -602,6 +607,158 @@ function handover(p){
  const td=p.todos.filter(t=>!t.done&&t.text);if(td.length)L.push('待辦:\n'+td.map(t=>'☐ '+t.text).join('\n'));
  return L.join('\n')}
 window._u=()=>show('全部交班文字',S.patients.filter(p=>!p.dc).sort((a,b)=>String(a.bed).localeCompare(String(b.bed),'zh',{numeric:true})).map(handover).join('\n\n────────\n\n'),'住院中病人依床號排列。');
+
+/* ---------- 貼上 Lab：整段文字自動拆成各項數值（只在瀏覽器裡處理） ---------- */
+const LA_B={wbc:'WBC|White blood cells?|白血球',seg:'Neutrophils?|Segment(?:ed)?s?|Segs?|Neut?|嗜中性球',band:'Band(?: form)?s?',lym:'Lymphocytes?|Lymph|Lym|淋巴球',mono:'Monocytes?|Mono',eos:'Eosinophils?|Eosino|Eos',
+ rbc:'RBC|Red blood cells?|紅血球',hb:'Hemoglobin|Haemoglobin|Hgb|Hb|血紅素|血色素',hct:'Hematocrit|Hct',mcv:'MCV',plt:'Platelets?|PLT|血小板',
+ crp:'hs-?CRP|CRP|C-reactive protein',pct:'Procalcitonin|PCT',esr:'ESR',bun:'BUN|Urea nitrogen',cre:'Creatinine|Creat|Crea|Cre|Cr',gfr:'eGFR|GFR',
+ na:'Sodium|Na',k:'Potassium|K',cl:'Chloride|Cl',fca:'Free Ca(?:lcium)?|Ionized Ca(?:lcium)?|iCa|Ca\\+\\+|Ca2\\+',ca:'Calcium|Ca',mg:'Magnesium|Mg',p:'Phosphorus|Phosphate|Inorganic P|IP|P',
+ ast:'AST|S?GOT',alt:'ALT|S?GPT',alp:'ALP|Alk(?:aline)?[ .-]?P(?:hos(?:phatase)?)?',ggt:'[γr]-?GT|GGT|Gamma-?GT',tbil:'T-?Bil(?:irubin|i)?|Total bilirubin|TBIL',dbil:'D-?Bil(?:irubin|i)?|Direct bilirubin|DBIL',
+ alb:'Albumin|Alb',tp:'Total protein|T-?protein|TP',inr:'PT-?INR|INR',pt:'Prothrombin time|PT',aptt:'a?PTT',ddimer:'D-?dimer',fib:'Fibrinogen',
+ glu:'Glucose|AC sugar|PC sugar|Sugar|Glu|血糖',a1c:'HbA1c|A1c',lac:'Lactate|Lactic acid',nh3:'NH3|NH₃|Ammonia',ua:'Uric acid',chol:'T-?Chol(?:esterol)?|Total cholesterol|Cholesterol',tg:'Triglycerides?|TG',ldl:'LDL(?:-C)?',
+ tni:'(?:hs-?)?Troponin(?:[ -]?I)?|(?:hs-?)?TnI',ckmb:'CK-?MB',ck:'CK|CPK',bnp:'NT-?pro-?BNP|BNP',amy:'Amylase',lip:'Lipase',
+ ph:'pH',pco2:'Pa?CO2|Pa?CO₂',po2:'Pa?O2|Pa?O₂',hco3:'HCO3-?|HCO₃⁻?|Bicarbonate',be:'Base excess|BE',sao2:'SaO2|SaO₂|O2 sat',tsh:'TSH',ft4:'Free T4|fT4',cort:'Cortisol'};
+const LA_U={uapp:'Appearance|Clarity|Turbidity',usg:'Specific gravity|Sp\\.? ?gr(?:avity)?|SG',uph:'pH',upro:'Protein|PRO',uglu:'Glucose|GLU',uket:'Ketones?|KET',ubil:'Bilirubin|BIL',uubg:'Urobilinogen|UBG|URO',
+ uob:'Occult blood|OB|Blood|BLD',unit:'Nitrite|NIT',ule:'Leukocyte esterase|Leukocytes?|LEU',uwbc:'WBC|Pus cells?',urbc:'RBC',uepi:'Epith(?:elial)?(?: cells?)?',ubac:'Bacteria',ucast:'Casts?',ucry:'Crystals?'};
+const LA_S={scol:'Colou?r',scon:'Consistency|Form',smuc:'Mucus',sob:'Occult blood|OB',swbc:'WBC',srbc:'RBC',spus:'Pus(?: cells?)?',spar:'Parasites?|Ova',sfat:'Fat'};
+const topSplit=s=>{const o=[];let d=0,b='';for(const ch of s){if(ch==='('&&b.slice(-1)!=='\\')d++;else if(ch===')'&&b.slice(-1)!=='\\')d--;if(ch==='|'&&!d){o.push(b);b=''}else b+=ch}o.push(b);return o};
+function laRe(t){const al=[];for(const k in t)topSplit(t[k]).forEach(a=>al.push([k,a]));al.sort((x,y)=>y[1].length-x[1].length);
+ return{re:new RegExp('(?<![A-Za-z])('+al.map(x=>x[1]).join('|')+')(?![A-Za-z])','gi'),key:s=>al.find(([,a])=>new RegExp('^(?:'+a+')$','i').test(s))?.[0]}}
+const LAR={b:laRe(LA_B),u:laRe(LA_U),s:laRe(LA_S)};
+const LA_Q=/^[1-4]\+|^(?:[<>≤≥]=?\s*)?-?\d+(?:\.\d+)?(?:\s*[-~]\s*\d+(?:\.\d+)?)?|^(?:Negative|Neg|Positive|Pos|Trace|[1-4]\+|±|Normal|Clear|Turbid|Cloudy|Hazy|Yellow|Straw|Amber|Red|Brown|Soft|Watery|Loose|Mushy|Formed|Hard|Not found|None|Few|Many|Moderate|Rare|Occasional)\b/i;
+function parseLines(txt){
+ const out={},miss=[];let ctx='b',date='';
+ const dm=txt.match(/(20\d\d)[\/.\-年](\d{1,2})[\/.\-月](\d{1,2})/);if(dm)date=pad(+dm[2])+'/'+pad(+dm[3]);
+ txt.split(/\r?\n/).forEach(raw=>{let line=raw.replace(/ /g,' ').trim();if(!line)return;
+  if(/urine|urinalysis|尿液|尿常規|U\/A/i.test(line)&&!/U-?\s*[A-Z]/.test(line.replace(/urin\w*/i,'')))ctx='u';
+  else if(/stool|糞便|fecal|feces/i.test(line))ctx='s';
+  else if(/CBC|biochem|chemistry|生化|血液|serum|blood gas|ABG|VBG|coag|凝血/i.test(line))ctx='b';
+  line=line.replace(/(?<![A-Za-z])([A-Za-z][A-Za-z0-9-]*)\s*\/\s*([A-Za-z][A-Za-z0-9-]*)[\s:：=]+(-?\d+(?:\.\d+)?)\s*\/\s*(-?\d+(?:\.\d+)?)/g,'$1 $3  $2 $4');
+  let c=ctx;const pre=line.match(/^(?:U-|Urine\s+|尿)\s*/i);if(pre){c='u';line=line.slice(pre[0].length)}
+  const R=LAR[c],ms=[...line.matchAll(R.re)];let hit=0;
+  ms.forEach((m,i)=>{const k=R.key(m[1]);if(!k)return;
+   let seg=line.slice(m.index+m[0].length,i+1<ms.length?ms[i+1].index:undefined);
+   if(/^\s*(#|abs|count|\(abs)/i.test(seg))return;
+   seg=seg.replace(/(?:x\s*)?10\s*[\^*eE~]\s*\d+\s*\/\s*[µu]?l/gi,' ').replace(/10[³⁶⁹]\s*\/\s*\S+/g,' ').replace(/^[\s:：=|\t%()\[\]]+/,'').replace(/^(?:[a-zµ/%.*]+\/[a-zµ.]+|mg\/dL|g\/dL|U\/L|IU\/L|mEq\/L|mmol\/L|fL|sec|mmHg|%)\s+(?=[\d<>≤≥-])/i,'');
+   seg=seg.replace(/^(?:AC|PC|fasting|random|空腹|飯後)\s*/i,'');
+   const v=seg.match(LA_Q);if(!v)return;
+   let val=v[0].replace(/\s+/g,'');if(c==='b'&&!/\d/.test(val))return;
+   out[k]=val;hit++});
+  if(!hit&&/\d/.test(line)&&!/^\D*(20\d\d)[\/.\-]/.test(line)&&line.length<80)miss.push(raw.trim())});
+ return{v:out,date,miss}}
+/* 橫向表格：一列「報告日期 + 項目名稱」當欄名，下面每列一個日期 */
+const DATE_RE=/(20\d\d)[\/.\-](\d{1,2})[\/.\-](\d{1,2})/;
+const md2=m=>pad(+m[2])+'/'+pad(+m[3]);
+const DISP={};Object.keys(LABI).forEach(k=>{DISP[LABI[k][1].toLowerCase()]=k});
+function cellKey(s){s=String(s||'').replace(/[.…:：]+$/,'').trim();if(!s)return null;const R=LAR.b;
+ const full=t=>{const k=R.key(t);return k||DISP[t.toLowerCase()]||null};
+ return full(s)||(s.includes('.')?full(s.split('.')[0]):null)||(s.includes(' ')?full(s.split(' ')[0]):null)}
+const cleanV=s=>{s=String(s||'').trim();const w=/[?？]$/.test(s);s=s.replace(/[*?？"'%＊]+$/,'').trim();return{v:/^[-–—]$/.test(s)?'':s,w}};
+function parseTable(txt){
+ const lines=txt.split(/\r?\n/),used=new Set(),sets={},warn={};let hdr=null;
+ const cells=l=>l.includes('\t')?l.split('\t'):l.trim().split(/\s{2,}/);
+ lines.forEach((raw,i)=>{const l=raw.replace(/\u00a0/g,' ');if(!l.trim())return;const cs=cells(l);
+  const ks=cs.map(cellKey);
+  if(ks.filter(Boolean).length>=2&&!DATE_RE.test(l)){hdr=ks;used.add(i);return}
+  const dm=l.match(DATE_RE);if(!hdr||!dm)return;
+  let di=cs.findIndex(c=>DATE_RE.test(c));const d=md2(dm);used.add(i);
+  // 日期和時間可能被拆成兩格（2026-03-07	11:53）
+  const off=hdr.length===cs.length?0:cs.length-hdr.length;
+  hdr.forEach((k,j)=>{if(!k)return;const c=cs[j+off];if(c==null||j+off<=di)return;const{v,w}=cleanV(c);if(!v)return;
+   (sets[d]??={})[k]=v;if(w)(warn[d]??={})[k]=1})});
+ return{sets,warn,rest:lines.filter((_,i)=>!used.has(i)).join('\n')}}
+function parseAll(txt){
+ const t=parseTable(txt),r=parseLines(t.rest),out=[];
+ Object.keys(t.sets).sort((a,b)=>skey(b)-skey(a)).forEach(d=>out.push({date:d,v:t.sets[d],warn:t.warn[d]||{}}));
+ if(Object.keys(r.v).length){const ex=out.find(s=>s.date===r.date&&r.date);if(ex)Object.assign(ex.v,r.v);else out.push({date:r.date,v:r.v,warn:{},undated:!r.date})}
+ return{sets:out,miss:r.miss}}
+/* 合理範圍檢查：小數點掉了、多讀一位數時會被抓到 */
+function suspect(k,v,prev){const n=parseFloat(String(v).replace(/[<>≤≥]/g,''));if(isNaN(n))return'';const r=LABI[k];
+ if(r&&r[4]!=null&&r[4]>0&&n>r[4]*8)return'數值偏離很大';
+ const pn=parseFloat(prev);if(!isNaN(pn)&&pn>0){const q=n/pn;if((q>8.5&&q<11.5)||(q>0.087&&q<0.118))return'和上次差約 10 倍';}return''}
+
+/* 圖片：依文字在圖上的位置對欄，空格不會錯位 */
+const HDR_OK=['WBC','Neu','Seg','Lym','Mono','Eos','RBC','Hb','Hgb','Hct','MCV','PLT','CRP','hsCRP','PCT','ESR','BUN','CRE','Cr','Creatinine','GFR','eGFR','Na','Cl','Ca','Mg','AST','ALT','GOT','GPT','ALP','GGT','T-Bil','D-Bil','Alb','Albumin','TP','PT','INR','APTT','D-dimer','Fibrinogen','Glucose','Sugar','HbA1c','Lactate','NH3','CK','CK-MB','Troponin','BNP','NT-proBNP','Amylase','Lipase','pH','PaCO2','PaO2','pCO2','pO2','HCO3','BE','SaO2','TSH','fT4','Cortisol','UA','TG','LDL','Chol'];
+const HDR_NO=['MCH','MCHC','RDW','MDW','NRBC','MPV','Baso','APTTc','PTcon','CEA','CA199','CA125','AFP','PSA','Ferritin','Iron','TIBC'];
+function lev(a,b){a=a.toLowerCase();b=b.toLowerCase();const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;
+ for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]}
+function hdrKey(t){t=t.replace(/[.,:;|\[\]()…]+/g,'').trim();if(t.length<2||/^\d+$/.test(t))return{k:null,hdr:false};
+ const exact=cellKey(t);if(exact)return{k:exact,hdr:true};
+ if(HDR_NO.some(n=>n.toLowerCase()===t.toLowerCase()))return{k:null,hdr:true};
+ let best=null,bd=9,tie=false;for(const n of[...HDR_OK,...HDR_NO]){const d=lev(t,n)+(n.length===t.length?0:0.5);if(d<bd){bd=d;best=n;tie=false}else if(d===bd)tie=true}
+ const lim=t.length<=2?1:t.length<=3?1.5:2.5;if(!best||bd>lim||tie)return{k:null,hdr:/[A-Za-z]{2}/.test(t)};
+ if(HDR_NO.includes(best))return{k:null,hdr:true};return{k:cellKey(best),hdr:true,fz:best}}
+function layoutTSV(words,isYellow){
+ const W=words.map(w=>({...w,t:w.t.trim(),yc:(w.y0+w.y1)/2,h:w.y1-w.y0})).filter(w=>w.t);
+ const dates=W.filter(w=>DATE_RE.test(w.t));if(!dates.length)return'';
+ // 欄名列：同一高度至少兩個認得的項目
+ const rows=[];W.forEach(w=>{const r=rows.find(r=>Math.abs(r.yc-w.yc)<Math.max(8,w.h*.6));r?(r.w.push(w),r.yc=(r.yc+w.yc)/2):rows.push({yc:w.yc,w:[w]})});
+ const hrows=[];rows.forEach(r=>{if(r.w.some(w=>DATE_RE.test(w.t)))return;const hs=r.w.map(w=>({...w,...hdrKey(w.t)}));if(hs.filter(h=>h.k).length<2)return;
+  hs.sort((a,b)=>a.x0-b.x0);const cs=[];hs.filter(h=>h.hdr).forEach(h=>{const l=cs[cs.length-1];if(l&&h.x0-l.x1<12){l.x1=h.x1;l.k=l.k||h.k}else cs.push({...h})});
+  hrows.push({yc:r.yc,cols:cs})});
+ if(!hrows.length)return'';
+ const out={},warn={},lost=[];
+ W.forEach(w=>{if(DATE_RE.test(w.t)||/^\d{1,2}:\d\d/.test(w.t))return;if(!/^[<>≤≥]?\d+(?:[.,]\d+)?[*%"'7?]?$/.test(w.t)&&!/^[<>≤≥]?\.\d/.test(w.t))return;
+  const d=dates.filter(x=>Math.abs(x.yc-w.yc)<Math.max(10,w.h*.7)&&x.x1<w.x0).sort((a,b)=>b.x1-a.x1)[0];if(!d)return;
+  // 同一張表的日期會在同一直行往上疊；表頭必須緊貼在最上面那個日期的上方
+  let top=d;for(;;){const up=dates.filter(x=>Math.abs(x.x0-top.x0)<15&&x.yc<top.yc&&top.yc-x.yc<top.h*3.2).sort((a,b)=>b.yc-a.yc)[0];if(!up)break;top=up}
+  const hr=hrows.filter(h=>h.yc<top.yc&&top.yc-h.yc<top.h*3.2).sort((a,b)=>b.yc-a.yc)[0];
+  const c=hr&&hr.cols.map(c=>({c,dd:Math.min(Math.abs(c.x1-w.x1),Math.abs((c.x0+c.x1)/2-(w.x0+w.x1)/2))})).sort((a,b)=>a.dd-b.dd)[0];
+  const col=c&&c.dd<28?c.c:null;
+  if(!col||(!col.k&&!HDR_NO.some(n=>lev(n,col.t.replace(/[.,:;|\[\]()…]+/g,''))<=1))){lost.push(w.t);return}if(!col.k)return;
+  let v=w.t.replace(',','.'),flag=false;const y=isYellow&&isYellow(w);
+  if(/[*%"']$/.test(v)){v=v.slice(0,-1);flag=true}else if(y&&/\.\d*7$/.test(v)&&v.split('.')[1].length>=2){flag=true;v=v.slice(0,-1)+'?'}
+  if(y&&!flag)v+='?';
+  const dd=md2(d.t.match(DATE_RE));(out[dd]??={})[col.k]=v});
+ const ks=[...new Set(Object.values(out).flatMap(o=>Object.keys(o)))].sort((a,b)=>Object.keys(LABI).indexOf(a)-Object.keys(LABI).indexOf(b));
+ if(!ks.length)return'';
+ return['報告日期\t'+ks.map(k=>LABI[k][1]).join('\t'),...Object.keys(out).sort((a,b)=>skey(b)-skey(a)).map(d=>d.replace(/^(\d\d)\/(\d\d)$/,new Date().getFullYear()+'-$1-$2')+'\t'+ks.map(k=>out[d][k]||'').join('\t'))].join('\n')+(lost.length?'\n# 沒對到欄位的數字：'+lost.join(' '):'')}
+
+/* 圖片辨識：Tesseract.js 在瀏覽器裡跑，圖片不上傳；第一次會從 CDN 下載程式與英文字庫 */
+let TESS=null;
+function loadTess(){return TESS??=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=()=>ok(window.Tesseract);s.onerror=()=>{TESS=null;no(new Error('load'))};document.head.append(s)})}
+async function prepImg(f){const b=await createImageBitmap(f),k=Math.min(3,Math.max(2,1800/b.width)),c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);
+ const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(b,0,0,c.width,c.height);
+ const W=c.width,H=c.height,d=g.getImageData(0,0,W,H),a=d.data,orig=new Uint8ClampedArray(a),dark=new Uint8Array(W*H),hdr=new Uint8Array(W*H),pre=new Uint32Array(W+1),win=Math.round(20*k);
+ for(let i=0,p=0;i<a.length;i+=4,p++){const y=.299*a[i]+.587*a[i+1]+.114*a[i+2],mx=Math.max(a[i],a[i+1],a[i+2]),mn=Math.min(a[i],a[i+1],a[i+2]);dark[p]=y<160&&mx-mn>25?1:0}
+ for(let y=0;y<H;y++){for(let x=0;x<W;x++)pre[x+1]=pre[x]+dark[y*W+x];for(let x=0;x<W;x++){const l=Math.max(0,x-win),r=Math.min(W,x+win);hdr[y*W+x]=(pre[r]-pre[l])/(r-l)>.35?1:0}}
+ // 深色底白字（表頭）反過來，其餘依亮度轉黑白
+ for(let i=0,p=0;i<a.length;i+=4,p++){const y=.299*a[i]+.587*a[i+1]+.114*a[i+2];const v=hdr[p]?(y>185?0:255):(y<130?0:255);a[i]=a[i+1]=a[i+2]=v}
+ g.putImageData(d,0,0);
+ const isYellow=w=>{const x0=Math.max(0,Math.round(w.x0*k)-6),y0=Math.round((w.y0+w.y1)/2*k);let n=0,yl=0;for(const x of[x0-8,x0-4,x0]){if(x<0)continue;const i=(y0*W+x)*4;n++;if(orig[i]>235&&orig[i+1]>225&&orig[i+2]<190)yl++}return yl>=2};
+ return{c,k,isYellow}}
+async function ocrFile(f,st){st('載入辨識程式…（第一次約需數秒）');const T=await loadTess();const{c,k,isYellow}=await prepImg(f);
+ const w=await T.createWorker('eng',1,{logger:m=>{if(m.status==='recognizing text')st('辨識中 '+Math.round(m.progress*100)+'%');else if(/load/.test(m.status))st('載入字庫…')}});
+ try{await w.setParameters({preserve_interword_spaces:'1',tessedit_pageseg_mode:'11'});const{data}=await w.recognize(c);
+  const words=data.words.map(x=>({t:x.text,x0:x.bbox.x0/k,x1:x.bbox.x1/k,y0:x.bbox.y0/k,y1:x.bbox.y1/k}));
+  const tsv=layoutTSV(words,isYellow);if(tsv)return{text:tsv,table:true};
+  await w.setParameters({tessedit_pageseg_mode:'3'});const r2=await w.recognize(c);return{text:r2.data.text.replace(/[|]/g,' ').replace(/(\d)\s*,\s*(\d)/g,'$1.$2'),table:false}}finally{w.terminate()}}
+function openLabPaste(p){
+ const L=p.labs;
+ openM('貼上 Lab','從醫院系統複製檢驗結果整段貼上，或按「圖片辨識」選截圖（也可以直接貼上、拖進圖片）。有報告日期的表格會依日期分別填入。資料只在這個瀏覽器裡處理，不會上傳。','',
+  `<div class="lp-opt"><button type="button" id="lpImg">📷 圖片辨識</button><input type="file" id="lpFile" accept="image/*" hidden>
+  <label class="fl" style="flex-direction:row;align-items:center;gap:8px" id="lpDw">沒有日期的數值填到<input class="md" id="lpDate" value="${today()}" placeholder="MM/DD" maxlength="5" style="width:6em"></label><span class="lp-st" id="lpSt"></span></div><div class="lp-prev" id="lpPrev"></div>`,
+  [['取消',closeM],['填入',()=>{const r=parseAll($('#mx').value);if(!r.sets.length)return;snap();
+   r.sets.forEach(s=>{const d=s.date||norm($('#lpDate').value.trim())||today();let c=L.cols.find(c=>c.date===d);if(!c){c={id:uid(),date:d,label:''};L.cols.push(c)}
+    const t=(L.v[c.id]??={});Object.keys(s.v).forEach(k=>t[k]=s.v[k])});
+   p.updated=Date.now();save();closeM();renderMain()},'pri']]);
+ const x=$('#mx');x.placeholder='例：\nWBC 12.3 10^3/uL\nHb 10.2 g/dL\nNa 132 K 3.2\n\n或醫院系統的表格（報告日期＋各項目欄）';
+ const prevOf=(d,k)=>{const cs=[...L.cols].filter(c=>skey(c.date)<skey(d)&&(L.v[c.id]||{})[k]).sort((a,b)=>skey(b.date)-skey(a.date));return cs[0]?L.v[cs[0].id][k]:''};
+ const upd=()=>{const r=parseAll(x.value);
+  $('#lpDw').hidden=!r.sets.some(s=>!s.date);
+  let nw=0;const html=r.sets.map(s=>{const d=s.date||norm($('#lpDate').value)||today(),col=L.cols.find(c=>c.date===d),old=col?L.v[col.id]||{}:{};
+   const ks=Object.keys(s.v).sort((a,b)=>Object.keys(LABI).indexOf(a)-Object.keys(LABI).indexOf(b));
+   return`<div class="lp-h">${s.date?esc(s.date):'未標日期 → '+esc(d)}（${ks.length} 項${col?'，填進既有欄':'，新增一欄'}）</div><div class="lp-ch">${ks.map(k=>{const v=s.v[k],f=flag(k,v),sp=s.warn[k]?'辨識不確定':suspect(k,v,old[k]||prevOf(d,k));if(sp)nw++;
+    return`<span class="${f}${sp?' wn':''}" ${sp?`title="${sp}"`:''}>${sp?'⚠ ':''}${esc(LN[k])} <b>${esc(v)}</b>${f==='H'?'↑':f==='L'?'↓':''}${old[k]&&old[k]!==v?` <small>原 ${esc(old[k])}</small>`:''}</span>`}).join('')}</div>`}).join('');
+  $('#lpPrev').innerHTML=!x.value.trim()?'':(r.sets.length?(nw?`<div class="lp-h lp-miss">⚠ ${nw} 項請對照原圖核對（滑過可看原因），可直接在上面文字框修改</div>`:'')+html:'<div class="lp-h">還沒辨識到任何項目</div>')+
+   (r.miss.length?`<div class="lp-h lp-miss">沒認出的行（${r.miss.length}）：</div><div class="lp-ml">${r.miss.slice(0,8).map(esc).join('<br>')}${r.miss.length>8?'<br>…':''}</div>`:'')};
+ const runOcr=async f=>{if(!f||!/^image\//.test(f.type))return;const st=t=>$('#lpSt').textContent=t;$('#lpImg').disabled=true;
+  try{const o=await ocrFile(f,st);x.value=(x.value.trim()?x.value.trim()+'\n':'')+o.text.trim();upd();st(o.table?'已依表格位置對欄，請對照圖片核對':'辨識完成，請對照圖片核對數字')}
+  catch(e){console.error(e);st('辨識失敗：'+(e.message==='load'?'無法載入辨識程式（需要網路）':'請換一張清楚的截圖'))}finally{$('#lpImg').disabled=false}};
+ $('#lpImg').onclick=()=>$('#lpFile').click();$('#lpFile').onchange=e=>{runOcr(e.target.files[0]);e.target.value=''};
+ x.onpaste=e=>{const it=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith('image/'));if(it){e.preventDefault();runOcr(it.getAsFile())}};
+ x.ondragover=e=>e.preventDefault();x.ondrop=e=>{const f=e.dataTransfer?.files?.[0];if(f&&f.type.startsWith('image/')){e.preventDefault();runOcr(f)}};
+ x.oninput=upd;$('#mo').onchange=e=>{if(e.target.id==='lpDate'){e.target.value=norm(e.target.value);upd()}};setTimeout(()=>x.focus(),0)}
 
 /* ---------- daily progress note (SOAP) ---------- */
 function soap(p){
@@ -687,7 +844,7 @@ function doImport(txt){try{const d=JSON.parse(txt);if(!Array.isArray(d.patients)
  catch(e){$('#mm').textContent='⚠ 格式不正確：請貼上從「匯出備份」複製的完整內容。'}}
 
 /* ---------- modal ---------- */
-function openM(title,msg,text,html,btns){$('#mt').textContent=title;$('#mm').textContent=msg||'';const x=$('#mx');x.hidden=text==null;x.value=text||'';x.oninput=null;
+function openM(title,msg,text,html,btns){$('#mt').textContent=title;$('#mm').textContent=msg||'';const x=$('#mx');x.hidden=text==null;x.value=text||'';x.oninput=x.onpaste=x.ondrop=x.ondragover=null;x.placeholder='';
  $('#mo').innerHTML=html||'';$('#mo').onchange=null;$('#mb').innerHTML='';btns.forEach(([l,fn,c])=>{const b=document.createElement('button');b.textContent=l;if(c)b.className=c;b.onclick=fn;$('#mb').append(b)});$('#modal').classList.add('on')}
 function closeM(){$('#modal').classList.remove('on')}
 function show(title,text,msg){openM(title,msg,text,'',[['關閉',closeM],['複製',e=>{const b=e.target,x=$('#mx');x.select();
