@@ -42,11 +42,16 @@ input.md{max-width:7.5em;padding-inline:6px;font-variant-numeric:tabular-nums}
 .pt[aria-current=true]{background:color-mix(in srgb,var(--acc) 12%,var(--pan));border-color:var(--acc);color:var(--ink)}
 .pt.dc{opacity:.5}
 .status{font-size:13px;opacity:.65}
+.kbl{display:inline-block;font-size:14px;color:var(--acc);text-decoration:none;border:1px solid var(--line);border-radius:8px;padding:4px 10px;margin-bottom:8px}.kbl:hover{border-color:var(--acc)}
+.kbtop{display:none;margin:0;align-self:center}body.sideoff .kbtop{display:inline-block}@media(max-width:899px){body.det .kbtop{display:inline-block}}
+.sidex{min-height:36px;padding:0 10px;font-size:20px;line-height:1}.sideopen{display:none;align-self:center}
+@media(min-width:900px){body.sideoff .app{grid-template-columns:minmax(0,1fr)}body.sideoff .side{display:none}body.sideoff .sideopen{display:inline-block}body.sideoff .main{max-width:1400px}}
+@media(max-width:899px){.sidex{display:none}}
 .foot{display:flex;flex-direction:column;gap:8px;border-top:1px solid color-mix(in srgb,var(--bg) 20%,transparent);padding-top:12px}
 </style>
 <div class="app">
 <aside class="side" id="side">
-  <div><h1>病人<b>清單</b></h1><div class="sub" id="sum">—</div></div>
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div><a class="kbl" href="../">‹ 總覽</a><h1>病人<b>清單</b></h1><div class="sub" id="sum">—</div></div><button class="ghost sidex" id="sideClose" aria-label="收起病人清單" title="收起清單">«</button></div>
   <div class="srow"><button class="pri" id="add">＋ 新增病人</button><button id="allTodo">待辦總覽</button></div>
   <input id="q" type="search" placeholder="搜尋床號、姓名、診斷" aria-label="搜尋">
   <label class="sub" style="display:flex;gap:8px;align-items:center"><input id="showDc" type="checkbox" style="width:auto"> 顯示已出院</label>
@@ -83,6 +88,9 @@ input.md{max-width:7.5em;padding-inline:6px;font-variant-numeric:tabular-nums}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .fl{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mute)}
 .fl>input,.fl>textarea,.fl>select{color:var(--ink)}
+.hisg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.hisg>.fl:nth-child(1),.hisg>.fl:nth-child(2){grid-column:1/-1}.hisg>.fl:nth-child(3),.hisg>.fl:nth-child(4){grid-column:span 2}
+@container (max-width:560px){.hisg{grid-template-columns:1fr 1fr}.hisg>.fl:nth-child(3),.hisg>.fl:nth-child(4){grid-column:1/-1}}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
 .rows{display:flex;flex-direction:column;gap:6px}
 .rh,.rw{display:grid;grid-template-columns:var(--c);gap:6px;align-items:start}
@@ -203,7 +211,7 @@ const uid=()=>Math.random().toString(36).slice(2,10);
 const $=s=>document.querySelector(s);
 
 function blank(){return{id:uid(),bed:'',name:'',mrn:'',age:'',sex:'',admit:today(),vs:'',cc:'',fh:'',abcd:'',surg:'',dx:'',his:'',under:'',vaccine:'',allergy:'',exam:'',plan:'',
- vitals:[],labs:{cols:[{id:uid(),date:today(),label:'入院'}],v:{}},cultures:[],images:[],meds:[],o2:[],drains:[],dial:[],lines:[],hist:Object.fromEntries(HK.map(k=>[k,[]])),diets:[],todos:[],dc:false}}
+ vitals:[],labs:{cols:[{id:uid(),date:today(),label:'入院'}],v:{}},cultures:[],images:[],meds:[],o2:[],drains:[],dial:[],lines:[],hist:Object.fromEntries(HK.map(k=>[k,[]])),diets:[],todos:[],prog:{},dc:false}}
 function demo(){const p=blank(),c1=p.labs.cols[0],c2={id:uid(),date:shift(-1),label:'F/U'};
  c1.date=shift(-3);
  Object.assign(p,{demo:true,bed:'12-1',name:'示範病人',mrn:'0000000',age:'72',sex:'M',admit:shift(-3),dx:'CAP, RLL',surg:'2019 Lap. cholecystectomy',
@@ -423,12 +431,13 @@ function renderList(){
  $('#sum').textContent=`${act.length} 位住院中・待辦 ${act.reduce((a,p)=>a+pend(p),0)} 項・${today()}`;
 }
 let lt;const listSoon=()=>{clearTimeout(lt);lt=setTimeout(renderList,200)};
-$('#list').onclick=e=>{const b=e.target.closest('.pt');if(!b)return;S.sel=b.dataset.id;save();renderAll();document.body.classList.add('det');window.scrollTo(0,0)};
+$('#list').onclick=e=>{const b=e.target.closest('.pt');if(!b)return;S.sel=b.dataset.id;save();renderAll();document.body.classList.add('det');keepY=0;window.scrollTo(0,0)};
 $('#q').oninput=renderList;$('#showDc').onchange=renderList;
 $('#add').onclick=()=>{snap();const p=blank();S.patients.push(p);S.sel=p.id;save();renderAll();document.body.classList.add('det');setTimeout(()=>$('.idn .b')?.focus(),0)};
 
 /* ---------- detail ---------- */
-const fld=(k,l,t='text',ph='')=>`<label class="fl">${l}${t==='textarea'?`<textarea data-p="${k}"${k==='plan'?' class="grow" rows="1"':''} placeholder="${ph}">`+esc(cur()[k])+'</textarea>':t==='md'?`<input class="md" data-p="${k}" value="${esc(cur()[k])}" placeholder="MM/DD" inputmode="numeric" maxlength="5">`:`<input type="${t}" data-p="${k}" value="${esc(cur()[k])}" placeholder="${ph}">`}</label>`;
+const GROW=['plan','cc','his','under','surg','dx'];
+const fld=(k,l,t='text',ph='')=>`<label class="fl">${l}${t==='textarea'?`<textarea data-p="${k}"${GROW.includes(k)?' class="grow" rows="1"':''} placeholder="${ph}">`+esc(cur()[k])+'</textarea>':t==='md'?`<input class="md" data-p="${k}" value="${esc(cur()[k])}" placeholder="MM/DD" inputmode="numeric" maxlength="5">`:`<input type="${t}" data-p="${k}" value="${esc(cur()[k])}" placeholder="${ph}">`}</label>`;
 function rows(name,addLbl){
  const p=cur(),f=ROWS[name],cols=f.map(x=>x[2]==='md'?'4.4em':x[2]==='check'?'34px':`minmax(${x[2]==='select'?6.5:x[3]>=10?5.5:x[3]>=5?3.6:2.9}em,${x[3]}fr)`).join(' ')+(BD[name]?(name==='meds'?' 60px':' 40px'):'')+' 30px';
  const cell=(r,i,x)=>{const[k,l,t,,opt]=x,v=r[k]??'',a=`data-l="${name}" data-i="${i}" data-f="${k}"`;
@@ -466,7 +475,7 @@ const COMMON=[0,1,2,3];
 function labTable(){
  const L=cur().labs;L.cols.sort((a,b)=>skey(a.date)-skey(b.date));
  const tab=S.labTab??'all',n=L.cols.length+2,val=k=>L.cols.some(c=>(L.v[c.id]||{})[k]);
- const head=`<tr><th>項目 <small>單位</small></th>${L.cols.map(c=>`<th><input class="md" data-lc="${c.id}" data-lf="date" value="${esc(c.date)}" placeholder="MM/DD" inputmode="numeric" maxlength="5" aria-label="檢驗日期"><div style="display:flex;gap:3px"><input class="lb" data-lc="${c.id}" data-lf="label" value="${esc(c.label)}" placeholder="標籤"><button class="x ghost" data-dcol="${c.id}" aria-label="刪除此次檢驗">✕</button></div></th>`).join('')}<th>參考值</th></tr>`;
+ const head=`<tr><th>項目 <small>單位</small></th>${L.cols.map(c=>`<th><div style="display:flex;gap:2px;align-items:center"><input class="md" data-lc="${c.id}" data-lf="date" value="${esc(c.date)}" placeholder="MM/DD" inputmode="numeric" maxlength="5" aria-label="檢驗日期"><button class="x ghost" data-dcol="${c.id}" aria-label="刪除此次檢驗">✕</button></div></th>`).join('')}<th>參考值</th></tr>`;
  const row=([k,l,u,lo,hi])=>`<tr data-row="${k}"><td><b>${l}</b><small>${u}</small></td>${L.cols.map(c=>{const v=(L.v[c.id]||{})[k]||'';return`<td><input data-lv="${c.id}" data-lk="${k}" value="${esc(v)}" class="${flag(k,v)}" inputmode="decimal" aria-label="${l} ${esc(c.date)}"></td>`}).join('')}<td class="ref">${lo==null&&hi==null?'':(lo==null?'<'+hi:hi==null?'≥'+lo:lo+'–'+hi)}</td></tr>`;
  let body;
  body=LAB.map(([g,it],gi)=>{const filled=it.filter(r=>val(r[0])),open=S.gopen?.[gi]??(filled.length>0||COMMON.includes(gi));
@@ -477,17 +486,19 @@ function labTable(){
 const relab=()=>{const w=M.querySelector('#labwrap');if(w)w.innerHTML=labTable()};
 function flag(k,v){const r=LABI[k];if(!r)return'';const n=parseFloat(String(v).replace(/[<>≥≤]/g,''));if(isNaN(n))return'';if(r[4]!=null&&n>r[4])return'H';if(r[3]!=null&&n<r[3])return'L';return''}
 
+const KBH=location.pathname.indexOf('/static/patients')===0?'/':'../';
+let keepY=null;
 function renderMain(){
- const p=cur(),m=$('#main');
+ keepY=window.scrollY;const p=cur(),m=$('#main');
  if(!p){m.innerHTML='<div class="empty"><h2>還沒有選擇病人</h2><p>從左側選一位，或按「新增病人」。</p></div>';return}
  const h=dnum(p.admit),pn=pend(p);
  m.innerHTML=`
- <div class="top"><div class="idn"><button class="back" id="back">← 清單</button>
+ <div class="top"><div class="idn"><button class="back" id="back">← 清單</button><button class="sideopen" id="sideOpen" aria-label="展開病人清單" title="展開清單">» 清單</button><a class="kbl kbtop" href="../">‹ 總覽</a>
   <input class="b" data-p="bed" value="${esc(p.bed)}" placeholder="床號" aria-label="床號">
   <input class="n" data-p="name" value="${esc(p.name)}" placeholder="姓名" aria-label="姓名">
   <span class="vl">主治</span><input class="v" data-p="vs" value="${esc(p.vs)}" aria-label="主治醫師">
   <span class="hdbadge" id="hdb">${p.dc?'已出院':h?'住院第 '+h+' 天':'住院第 — 天'}</span></div>
-  <div class="acts"><button id="dcb">${p.dc?'恢復住院':'出院'}</button><button id="delp">刪除</button></div></div>
+  <div class="acts">${p.dc?'':'<button id="progb">每日病程</button>'}<button id="dcb">${p.dc?'恢復住院':'出院'}</button><button id="delp">刪除</button></div></div>
 
  ${p.dc?`<section class="sec" id="s-course"><header><h2>Hospital course</h2><div class="acts"><button id="cRegen">重新產生</button><button id="cCopy" class="pri">複製</button></div></header>
   <div class="grid" style="margin-bottom:10px">${fld('dcDate','出院日','md')}</div><textarea class="grow" data-p="course" rows="1">${esc(p.course||'')}</textarea></section>`:''}
@@ -496,8 +507,7 @@ function renderMain(){
   <div style="margin-top:10px">${fld('dx','診斷 / Impression','textarea')}</div></section>
 
  <section class="sec" id="s-his"><header><h2>病史</h2></header>
-  <div class="two">${fld('cc','主訴','textarea')}${fld('his','現病史','textarea')}${fld('under','Underlying','textarea')}${fld('surg','手術史','textarea')}</div>
-  <div class="grid" style="margin-top:10px">${fld('allergy','過敏史','text','NKDA')}${fld('abcd','ABCD','text','A / B / C / D')}${fld('fh','家族史')}${fld('vaccine','Vaccine')}</div></section>
+  <div class="hisg">${fld('cc','主訴','textarea')}${fld('his','現病史','textarea')}${fld('under','Underlying','textarea')}${fld('surg','手術史','textarea')}${fld('allergy','過敏史','text','NKDA')}${fld('abcd','ABCD','text','A / B / C / D')}${fld('fh','家族史')}${fld('vaccine','Vaccine')}</div></section>
 
  <section class="sec" id="s-vs"><header><h2>Vital signs &amp; I/O</h2></header>${rows('vitals','新增一筆生命徵象')}
   <h3 class="subh">Drain</h3>${rows('drains','新增 drain')}
@@ -517,10 +527,12 @@ function renderMain(){
  <section class="sec" id="s-diet"><header><h2>Diet</h2></header>${rows('diets','新增 diet')}</section>
  <section class="sec" id="s-plan"><header><h2>目前計畫</h2></header>${fld('plan','','textarea')}</section>
  <section class="sec" id="s-todo"><header><h2>待辦事項</h2><button class="ghost" id="clrDone">清除已完成</button></header>${rows('todos','新增待辦')}</section>`;
- requestAnimationFrame(fitAll);
+ window.scrollTo(0,keepY);
+ m.querySelectorAll('.kbl').forEach(a=>a.href=KBH);
+ requestAnimationFrame(()=>{fitAll();if(keepY!=null){window.scrollTo(0,keepY);keepY=null}});
 }
-function auto(t){if(!t.offsetParent)return;t.style.height='0';t.style.height=(t.scrollHeight+2)+'px'}
-const fitAll=()=>$('#main').querySelectorAll('textarea.grow').forEach(auto);
+function auto(t){if(!t.offsetParent)return;const y=window.scrollY;t.style.height='0';t.style.height=(t.scrollHeight+2)+'px';if(window.scrollY!==y)window.scrollTo(0,y)}
+const fitAll=()=>{const y=window.scrollY;$('#main').querySelectorAll('textarea.grow').forEach(auto);if(window.scrollY!==y)window.scrollTo(0,y)};
 const fitRO=new ResizeObserver(()=>requestAnimationFrame(fitAll));fitRO.observe($('#main'));
 document.fonts?.ready.then(fitAll);
 
@@ -547,6 +559,7 @@ M.addEventListener('click',e=>{
  const g=e.target.closest('[data-gtog]');if(g){const gi=+g.dataset.gtog;S.gopen??={};S.gopen[gi]=!g.querySelector('span').textContent.startsWith('▾');save();relab();return}
  const t=e.target.closest('button,input');if(!t)return;const p=cur();
  if(t.id==='back'){document.body.classList.remove('det');return}
+ if(t.id==='sideOpen'){setSide(false);return}
  if(t.dataset.addrow){const n=t.dataset.addrow,r={};ROWS[n].forEach(x=>r[x[0]]=x[2]==='check'?false:x[2]==='select'?(typeof x[4]==='function'?'':x[4][0]):'');if(n==='o2')r.start=today();
   if(n==='vitals')r.t=nowT();if(n==='meds')r.start=today();if(n==='lines')r.date=today();if(['cultures','images','drains','dial'].includes(n))r.date=today();
   TOP.includes(n)?p[n].unshift(r):p[n].push(r);
@@ -565,7 +578,8 @@ M.addEventListener('click',e=>{
  if(t.id==='clrDone'){snap();p.todos=p.todos.filter(x=>!x.done);save();renderMain();listSoon();return}
  if(t.id==='hand'){show('交班文字',handover(p),'可直接複製貼到交班單或 LINE。');return}
  if(t.id==='dup'){snap();const c=JSON.parse(JSON.stringify(p));c.id=uid();c.bed='';c.name=(p.name||'')+'（複本）';delete c.demo;S.patients.push(c);S.sel=c.id;save();renderAll();return}
- if(t.id==='dcb'){snap();p.dc=!p.dc;if(p.dc){if(!p.dcDate)p.dcDate=today();if(!(p.course||'').trim())p.course=genCourse(p);openH.clear()}save();renderAll();scrollTo(0,0);return}
+ if(t.id==='progb'){openProg(p,today());return}
+ if(t.id==='dcb'){snap();p.dc=!p.dc;if(p.dc){if(!p.dcDate)p.dcDate=today();if(!(p.course||'').trim())p.course=genCourse(p);openH.clear()}save();renderAll();keepY=0;scrollTo(0,0);return}
  if(t.id==='cRegen'){const go=()=>{snap();p.course=genCourse(p);save();renderMain()};(p.course||'').trim()?ask('重新產生 hospital course？','目前的內容（包含你手動修改的部分）會被取代，可用「復原」救回。','重新產生').then(ok=>ok&&go()):go();return}
  if(t.id==='cCopy'){const x=M.querySelector('[data-p=course]');x.select();navigator.clipboard?.writeText(x.value).then(()=>t.textContent='已複製 ✓',()=>t.textContent='請按 Ctrl/⌘+C');return}
  if(t.id==='delp'){ask('刪除這位病人？',`${p.bed} ${p.name} 的所有資料會被刪除（可用左下「復原」救回）。`,'刪除').then(ok=>{if(!ok)return;snap();S.patients=S.patients.filter(x=>x!==p);S.sel=S.patients.find(x=>!x.dc)?.id||null;save();document.body.classList.remove('det');renderAll()})}
@@ -589,6 +603,70 @@ function handover(p){
  return L.join('\n')}
 window._u=()=>show('全部交班文字',S.patients.filter(p=>!p.dc).sort((a,b)=>String(a.bed).localeCompare(String(b.bed),'zh',{numeric:true})).map(handover).join('\n\n────────\n\n'),'住院中病人依床號排列。');
 
+/* ---------- daily progress note (SOAP) ---------- */
+function soap(p){
+ const L=[],j=a=>a.filter(Boolean).join(' ').replace(/\s+/g,' ').trim(),one=x=>(x||'').trim().replace(/\n+/g,' ');
+ L.push('S:','- ','');
+ L.push('O:');
+ const v=p.vitals[0];if(v)L.push(`VS (${v.t||''}): BP ${v.bp||'-'}, HR ${v.hr||'-'}, BT ${v.bt||'-'}, RR ${v.rr||'-'}, SpO₂ ${v.spo2||'-'}`+(v.io?`, I/O ${v.io}`:''),'');
+ p.drains.filter(d=>d.type).slice(0,4).forEach(d=>L.push(`- ${d.type}${d.date?' '+d.date:''}: ${j([d.amt?d.amt+' mL':'',d.char,d.note])}`));
+ p.dial.filter(d=>d.mod).slice(0,2).forEach(d=>L.push(`- ${d.mod}${d.date?' '+d.date:''}: ${j([d.acc?'via '+d.acc:'',d.uf?'UF '+d.uf:'',d.note])}`));
+ if((p.exam||'').trim())L.push('- PE: '+one(p.exam));
+ const cols=[...p.labs.cols].sort((a,b)=>skey(b.date)-skey(a.date)).filter(c=>Object.values(p.labs.v[c.id]||{}).some(Boolean));
+ if(cols[0]){const c=cols[0],vv=p.labs.v[c.id],pv=cols[1]?p.labs.v[cols[1].id]:{};
+  L.push(`- Lab (${c.date}): `+Object.keys(LABI).filter(k=>vv[k]).map(k=>{const f=flag(k,vv[k]);return LABI[k][1]+' '+vv[k]+(f==='H'?'↑':f==='L'?'↓':'')+(pv[k]&&pv[k]!==vv[k]?' (←'+pv[k]+')':'')}).join(', '))}
+ p.cultures.filter(x=>x.spec).sort((a,b)=>skey(a.date)-skey(b.date)).forEach(x=>L.push(`- Cx ${x.date?x.date+' ':''}${x.spec}: ${one(x.result)||'pending'}`));
+ p.images.filter(x=>x.mod).sort((a,b)=>skey(a.date)-skey(b.date)).forEach(x=>L.push(`- ${x.mod}${x.date?' '+x.date:''}: ${one(x.finding)}`));
+ L.push('','A:');
+ const dx=(p.dx||'').split('\n').map(x=>x.trim()).filter(Boolean);
+ dx.length?dx.forEach((x,i)=>L.push(/^\d+[.、)]/.test(x)?x:(i+1)+'. '+x)):L.push('1. ');
+ p.meds.filter(m=>m.name&&!(pd(m.stop)&&pd(m.stop)<pd(today()))).forEach(m=>L.push('- '+j([m.name,m.dose,m.route,m.freq])+(dnum(m.start)?' ('+bdg('meds',m).t+')':'')));
+ p.todos.filter(t=>!t.done&&t.text).forEach(t=>L.push('- '+t.text.trim()));
+ L.push('','# inactive problem：','# underlying disease：'+(p.under||'').trim().split(/\n+|[;；]\s*/).map(x=>x.trim()).filter(Boolean).join('、'));
+ L.push('','P:');
+ const P=autoPlan(p);
+ P.push('Monitor clinical symptoms and vital signs');
+ P.forEach((x,i)=>L.push((i+1)+'. '+x));
+ return L.join('\n')}
+/* P：依目前用藥分類自動寫處置 */
+const RX=[
+ ['abx',/cillin|clavulan|tazobactam|sulbactam|^cef|ceph|penem|mycin|floxacin|cycline|vancomycin|teicoplanin|linezolid|daptomycin|metronidazole|sulfamethoxazole|trimethoprim|colistin|aztreonam|fosfomycin|nitrofurantoin/i],
+ ['afx',/fluconazole|voriconazole|posaconazole|isavuconazole|caspofungin|micafungin|anidulafungin|amphotericin/i],
+ ['avx',/acyclovir|valacyclovir|ganciclovir|valganciclovir|oseltamivir|remdesivir|baloxavir/i],
+ ['bd',/tiotropium|umeclidinium|glycopyrr|aclidinium|olodaterol|salmeterol|formoterol|vilanterol|indacaterol|salbutamol|albuterol|ipratropium|fenoterol|terbutaline|budesonide|fluticasone|beclomet|ciclesonide|mometasone/i],
+ ['ster',/prednisolone|prednisone|methylprednisolone|hydrocortisone|dexamethasone/i],
+ ['ac',/heparin|enoxaparin|fondaparinux|apixaban|rivaroxaban|edoxaban|dabigatran|warfarin/i],
+ ['dm',/insulin|glargine|detemir|degludec|aspart|lispro|metformin|gliptin|gliflozin|glimepiride|gliclazide|glipizide|pioglitazone|glutide/i],
+ ['htn',/amlodipine|nifedipine|felodipine|lercanidipine|sartan|pril$|olol$|hydralazine|doxazosin|spironolactone|thiazide|indapamide/i]];
+function bdCls(ns){const t=ns.join(' ').toLowerCase(),c=[];
+ if(/tiotropium|umeclidinium|glycopyrr|aclidinium/.test(t))c.push('LAMA');if(/olodaterol|salmeterol|formoterol|vilanterol|indacaterol/.test(t))c.push('LABA');
+ if(/budesonide|fluticasone|beclomet|ciclesonide|mometasone/.test(t))c.push('ICS');if(/salbutamol|albuterol|fenoterol|terbutaline/.test(t))c.push('SABA');if(/ipratropium/.test(t))c.push('SAMA');return c.join('/')}
+function autoPlan(p){
+ const meds=p.meds.filter(m=>m.name&&!(pd(m.stop)&&pd(m.stop)<pd(today()))),g={},P=[];
+ meds.forEach(m=>{const nm=m.name.trim(),c=(RX.find(([,r])=>nm.split(/[\s/+-]+/).some(w=>r.test(w))||r.test(nm))||['other'])[0];(g[c]??=[]).push(nm)});
+ const ls=a=>a.map(x=>x.toLowerCase()).join(', ');
+ const end=c=>{const d=meds.filter(m=>g[c]?.includes(m.name.trim())&&m.stop).map(m=>m.stop).sort((a,b)=>skey(b)-skey(a))[0];return d?' until '+d:''};
+ if(g.abx)P.push('Keep current antibiotics with '+ls(g.abx)+end('abx'));
+ if(g.afx)P.push('Keep antifungal agent with '+ls(g.afx)+end('afx'));
+ if(g.avx)P.push('Keep antiviral agent with '+ls(g.avx)+end('avx'));
+ if(g.bd){const c=bdCls(g.bd);P.push('Keep bronchodilator '+(c?c+' ('+ls(g.bd)+')':ls(g.bd)))}
+ if(g.ster)P.push('Keep steroid with '+ls(g.ster)+end('ster'));
+ if(g.ac)P.push('Keep anticoagulation with '+ls(g.ac));
+ if(p.cultures.some(x=>x.spec&&(x.status||'pending')!=='final'))P.push('Follow up culture result');
+ const v=p.vitals[0],bt=parseFloat(v?.bt),h=dnum(p.admit);
+ if(h>=5&&!(bt>=37.5)&&!p.cultures.some(x=>x.spec&&(x.status||'pending')==='pending'))P.push('May arrange discharge and OPD follow up');
+ return P}
+function openProg(p,d){
+ const days=Object.keys(p.prog).filter(k=>(p.prog[k]||'').trim()).sort((a,b)=>skey(b)-skey(a));if(!days.includes(d))days.unshift(d);
+ const txt=p.prog[d]??soap(p);
+ openM('每日病程（SOAP）',d===today()?'自動帶入今天的資料，可直接修改，打字即自動儲存。':'這是 '+d+' 存下的病程，可修改。',txt,
+  days.length>1?`<label class="fl" style="flex-direction:row;align-items:center;gap:8px">查看<select id="progd" style="width:auto">${days.map(k=>`<option${k===d?' selected':''}>${k}</option>`).join('')}</select></label>`:'',
+  [['重新產生',()=>{const go=()=>{$('#mx').value=soap(p);p.prog[d]=$('#mx').value;save()};(p.prog[d]||'').trim()?ask('重新產生今天的病程？','目前內容會被取代。','重新產生').then(ok=>{openProg(p,d);ok&&go()}):go()}],
+   ['關閉',closeM],['複製',e=>{const b=e.target,x=$('#mx');x.select();navigator.clipboard?.writeText(x.value).then(()=>b.textContent='已複製 ✓',()=>b.textContent='請按 Ctrl/⌘+C')},'pri']]);
+ if(d!==today())$('#mb').firstChild.hidden=true;
+ $('#mx').oninput=()=>{p.prog[d]=$('#mx').value;p.updated=Date.now();save()};
+ $('#mo').onchange=e=>{if(e.target.id==='progd')openProg(p,e.target.value)}}
+
 /* ---------- todo overview ---------- */
 $('#allTodo').onclick=()=>{
  const items=[];S.patients.filter(p=>!p.dc).forEach(p=>p.todos.forEach((t,i)=>{if(t.text&&!t.done)items.push([p,t,i])}));
@@ -609,7 +687,7 @@ function doImport(txt){try{const d=JSON.parse(txt);if(!Array.isArray(d.patients)
  catch(e){$('#mm').textContent='⚠ 格式不正確：請貼上從「匯出備份」複製的完整內容。'}}
 
 /* ---------- modal ---------- */
-function openM(title,msg,text,html,btns){$('#mt').textContent=title;$('#mm').textContent=msg||'';const x=$('#mx');x.hidden=text==null;x.value=text||'';
+function openM(title,msg,text,html,btns){$('#mt').textContent=title;$('#mm').textContent=msg||'';const x=$('#mx');x.hidden=text==null;x.value=text||'';x.oninput=null;
  $('#mo').innerHTML=html||'';$('#mo').onchange=null;$('#mb').innerHTML='';btns.forEach(([l,fn,c])=>{const b=document.createElement('button');b.textContent=l;if(c)b.className=c;b.onclick=fn;$('#mb').append(b)});$('#modal').classList.add('on')}
 function closeM(){$('#modal').classList.remove('on')}
 function show(title,text,msg){openM(title,msg,text,'',[['關閉',closeM],['複製',e=>{const b=e.target,x=$('#mx');x.select();
@@ -619,10 +697,14 @@ $('#modal').onclick=e=>{if(e.target.id==='modal')closeM()};
 addEventListener('keydown',e=>{if(e.key==='Escape')closeM()});
 
 let shownDay=today();
+document.querySelectorAll('.kbl').forEach(a=>a.href=KBH);
+function setSide(off){S.sideOff=off;document.body.classList.toggle('sideoff',off);save();requestAnimationFrame(fitAll)}
+$('#sideClose').onclick=()=>setSide(true);
 function renderAll(){shownDay=today();renderList();renderMain()}
 /* 跨日自動更新住院天數、用藥/管路/呼吸器天數 */
 function dayCheck(){if(today()===shownDay)return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&$('#main').contains(a)){a.addEventListener('blur',dayCheck,{once:true});return}const y=scrollY;renderAll();scrollTo(0,y)}
 setInterval(dayCheck,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)dayCheck()});addEventListener('focus',dayCheck);
+document.body.classList.toggle('sideoff',!!S.sideOff);
 renderAll();
 }
 </script>

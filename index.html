@@ -1657,6 +1657,9 @@ a.pass:hover .pass-go{text-decoration:underline;text-underline-offset:3px}
 #noteBody.drop-on{outline:2px dashed var(--accent,#3b82f6);outline-offset:2px}
 .note-img-row{align-items:center;gap:8px}
 
+/* 總覽等無側欄頁面：主欄置中，寬螢幕不再整片留白在右邊（2026-12-12） */
+body.no-aside main,html.boot-ov main{margin-inline:auto;width:100%}
+
 #aiBtn,#aiPanel,#pmTabBtn,#view-pubmed,#hlToolbar [data-askai],[data-askai-entry]{display:none!important}
 
 /* ── 公開版專用 ───────────────────────── */
