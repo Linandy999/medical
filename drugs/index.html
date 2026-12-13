@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-Hant">
-<head>
+<head><!-- unify-2026-12 --><script>(function(){var d=document.documentElement;try{if((localStorage.getItem('medkb.skin')||'new')==='new')d.classList.add('skin-new');var f=localStorage.getItem('medkb.fs');if(f)d.setAttribute('data-fs',f)}catch(e){d.classList.add('skin-new')}})();</script><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>藥物索引</title>
@@ -153,7 +153,7 @@ small.np{font-size:.8em;font-weight:500;color:var(--muted);margin-left:1px}
 <body>
 <div class="layout">
   <aside>
-    <div class="sbar"><input id="q" placeholder="搜尋藥名或類別" autocomplete="off" type="search"></div>
+    <div class="sbar"><input id="q" placeholder="搜尋藥名、商品名或類別" autocomplete="off" type="search"></div>
     <div class="list" id="list"></div>
   </aside>
   <main>
@@ -387,9 +387,104 @@ function go(kind, key) {
   location.hash = kind + '=' + encodeURIComponent(key);
   document.body.classList.remove('open');
 }
+
+/* ===== 2026-12 新增：商品名搜尋、腎功能、常用／最近、比較 ===== */
+const ALIAS = {"tazocin":"piperacillin-tazobactam","pip-tazo":"piperacillin-tazobactam","piptazo":"piperacillin-tazobactam","tazo":"piperacillin-tazobactam","mepem":"meropenem","vanco":"vancomycin","lasix":"furosemide","aldactone":"spironolactone","coumadin":"warfarin","cordarone":"amiodarone","glucophage":"metformin","plavix":"clopidogrel","lipitor":"atorvastatin","crestor":"rosuvastatin","augmentin":"amoxicillin-clavulanate","curam":"amoxicillin-clavulanate","unasyn":"ampicillin-sulbactam","rocephin":"ceftriaxone","cravit":"levofloxacin","avelox":"moxifloxacin","ciproxin":"ciprofloxacin","zyvox":"linezolid","cubicin":"daptomycin","tygacil":"tigecycline","diflucan":"fluconazole","vfend":"voriconazole","cancidas":"caspofungin","mycamine":"micafungin","clexane":"enoxaparin","eliquis":"apixaban","xarelto":"rivaroxaban","pradaxa":"dabigatran","lixiana":"edoxaban","nexium":"esomeprazole","pantoloc":"pantoprazole","solu-medrol":"methylprednisolone","solumedrol":"methylprednisolone","solu-cortef":"hydrocortisone","decadron":"dexamethasone","levophed":"norepinephrine","concor":"bisoprolol","norvasc":"amlodipine","diovan":"valsartan","entresto":"sacubitril-valsartan","jardiance":"empagliflozin","forxiga":"dapagliflozin","januvia":"sitagliptin","trajenta":"linagliptin","ozempic":"semaglutide","keppra":"levetiracetam","depakine":"valproate","dilantin":"phenytoin","tamiflu":"oseltamivir","bactrim":"trimethoprim-sulfamethoxazole","baktar":"trimethoprim-sulfamethoxazole","tmp-smx":"trimethoprim-sulfamethoxazole","smx-tmp":"trimethoprim-sulfamethoxazole","flagyl":"metronidazole","zithromax":"azithromycin","klaricid":"clarithromycin","dalacin":"clindamycin","targocid":"teicoplanin","fortum":"ceftazidime","maxipime":"cefepime","invanz":"ertapenem","tienam":"imipenem-cilastatin","zavicefta":"ceftazidime-avibactam","zerbaxa":"ceftolozane-tazobactam","lanoxin":"digoxin","ntg":"nitroglycerin","isdn":"isosorbide dinitrate","adalat":"nifedipine","herbesser":"diltiazem","inderal":"propranolol","betaloc":"metoprolol","dilatrend":"carvedilol","lopid":"gemfibrozil","zyloric":"allopurinol","feburic":"febuxostat","tramal":"tramadol","ultracet":"tramadol","panadol":"acetaminophen","tylenol":"acetaminophen","paracetamol":"acetaminophen","scanol":"acetaminophen","voltaren":"diclofenac","celebrex":"celecoxib","primperan":"metoclopramide","motilium":"domperidone","imodium":"loperamide","duphalac":"lactulose","xifaxan":"rifaximin","heptodin":"lamivudine","baraclude":"entecavir","vemlidy":"tenofovir alafenamide","viread":"tenofovir","rifinah":"rifampin","rifampicin":"rifampin","inh":"isoniazid","emb":"ethambutol","pza":"pyrazinamide","tegretol":"carbamazepine","lyrica":"pregabalin","neurontin":"gabapentin","xanax":"alprazolam","ativan":"lorazepam","dormicum":"midazolam","haldol":"haloperidol","seroquel":"quetiapine","zyprexa":"olanzapine","risperdal":"risperidone","lexapro":"escitalopram","prozac":"fluoxetine","zoloft":"sertraline","synthroid":"levothyroxine","eltroxin":"levothyroxine","thyroxine":"levothyroxine","ptu":"propylthiouracil","tapazole":"methimazole","fosamax":"alendronate","prolia":"denosumab","zometa":"zoledronic acid","aclasta":"zoledronic acid","nahco3":"sodium bicarbonate","epo":"erythropoietin","aranesp":"darbepoetin alfa","humira":"adalimumab","remicade":"infliximab","enbrel":"etanercept","mabthera":"rituximab","rituxan":"rituximab","actemra":"tocilizumab","plaquenil":"hydroxychloroquine","cellcept":"mycophenolate mofetil","prograf":"tacrolimus","neoral":"cyclosporine","imuran":"azathioprine","endoxan":"cyclophosphamide","mtx":"methotrexate","pentasa":"mesalamine","asacol":"mesalamine","mesalazine":"mesalamine","salazopyrin":"sulfasalazine","entocort":"budesonide","ventolin":"albuterol","salbutamol":"albuterol","atrovent":"ipratropium","spiriva":"tiotropium","singulair":"montelukast","xolair":"omalizumab","ofev":"nintedanib","esbriet":"pirfenidone","revatio":"sildenafil","adrenaline":"epinephrine","noradrenaline":"norepinephrine","pitressin":"vasopressin","amikin":"amikacin","genta":"gentamicin","colimycin":"colistin","doxy":"doxycycline","mino":"minocycline","minocin":"minocycline","zovirax":"acyclovir","valtrex":"valacyclovir","cymevene":"ganciclovir","valcyte":"valganciclovir","ambisome":"amphotericin b","fungizone":"amphotericin b","cresemba":"isavuconazole","noxafil":"posaconazole","sporanox":"itraconazole","ecalta":"anidulafungin"};
+const lsj = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
+const lss = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
+let FAV = lsj('drugs.fav', []), RECENT = lsj('drugs.recent', []), CMP = lsj('drugs.cmp', []);
+const norm = s => String(s || '').toLowerCase().replace(/[\s\-_/]+/g, '');
+function lev(a, b) { if (Math.abs(a.length - b.length) > 2) return 9; const m = []; for (let i = 0; i <= a.length; i++) { m[i] = [i]; for (let j = 1; j <= b.length; j++) m[i][j] = i ? Math.min(m[i - 1][j] + 1, m[i][j - 1] + 1, m[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)) : j; } return m[a.length][b.length]; }
+function extraHits(q) {
+  const nq = norm(q); if (nq.length < 3) return [];
+  const out = new Map();
+  Object.entries(ALIAS).forEach(([k, v]) => { if (norm(k).startsWith(nq)) out.set(v, k); });
+  if (!D.drugs.some(d => d.name.includes(q)) && !out.size) {
+    D.drugs.map(d => [d, lev(nq, norm(d.name).slice(0, Math.max(nq.length, 4)))]).filter(x => x[1] <= (nq.length > 6 ? 2 : 1))
+      .sort((a, b) => a[1] - b[1] || b[0].n_topics - a[0].n_topics).slice(0, 8).forEach(([d]) => out.set(d.name, ''));
+  }
+  return [...out].filter(([n]) => D.drugs.some(d => d.name === n));
+}
+const _renderList0 = renderList;
+renderList = function () {
+  _renderList0();
+  const q = $('#q').value.trim().toLowerCase(); if (!q) return;
+  const hits = extraHits(q); if (!hits.length) return;
+  const el = $('#list');
+  el.querySelectorAll('.muted').forEach(m => { if (/沒有符合的藥名/.test(m.textContent)) { const g = m.previousElementSibling; if (g && g.classList.contains('gh')) g.remove(); m.remove(); } });
+  el.insertAdjacentHTML('afterbegin', `<div class="gh">${hits.some(h => h[1]) ? '商品名／縮寫' : '你是不是要找'}</div>` + hits.map(([n, k]) =>
+    `<button class="chip" data-drug="${esc(n)}">${esc(cap(n))}${k ? ` <small class="al">${esc(k)}</small>` : ''}</button>`).join(''));
+  el.querySelectorAll('[data-drug]').forEach(b => b.onclick = () => go('d', b.dataset.drug));
+};
+// 腎功能：讀計算機存在同一網站的病人參數（12 小時內），算 Cockcroft-Gault
+function crcl() {
+  const x = lsj('medcalc-pt', null); if (!x || Date.now() - x.t > 12 * 3600e3) return null;
+  const v = x.v || {}; if (!v.age || !v.w || !v.cr) return null;
+  return { val: Math.round((140 - v.age) * v.w / (72 * v.cr) * (v.sex === 'F' ? .85 : 1)), v };
+}
+function crHtml() {
+  const c = crcl(), MC = KB === '/' ? '/static/medcalc/index.html' : '../medcalc/';
+  return `<p class="crl">${c ? `目前病人 CrCl ≈ <b>${c.val}</b> mL/min（${c.v.age} 歲、${c.v.w} kg、Cre ${c.v.cr}，來自計算機）· <a href="${MC}#crcl">改數值</a>` : `劑量要看腎功能時，<a href="${MC}#crcl">到計算機算 CrCl</a>，回來這裡就會顯示`}</p>`;
+}
+const _showDrug0 = showDrug;
+showDrug = async function (name) {
+  await _showDrug0(name);
+  const d = D.drugs.find(x => x.name === name); if (!d) return;
+  const h = $('#view h2.dn'), on = FAV.includes(name);
+  if (h) h.insertAdjacentHTML('beforeend', `<span class="dact"><button type="button" class="ic${on ? ' on' : ''}" id="favB" title="加入常用，首頁最上方會列出">${on ? '★' : '☆'} 常用</button><a class="ic" href="#x=${encodeURIComponent(name)}" title="和另一個藥並排比較">⇄ 比較</a></span>`);
+  const fb = $('#favB'); if (fb) fb.onclick = () => { FAV = FAV.includes(name) ? FAV.filter(x => x !== name) : [name, ...FAV]; lss('drugs.fav', FAV); const o = FAV.includes(name); fb.classList.toggle('on', o); fb.textContent = (o ? '★' : '☆') + ' 常用'; };
+  const db = $('#view .dosebox');
+  if (db) { const c = crcl(); if (c) db.querySelector('summary').insertAdjacentHTML('beforeend', `<span class="crs">病人 CrCl ≈ ${c.val}</span>`); db.querySelector('summary').insertAdjacentHTML('afterend', crHtml()); }
+  RECENT = [name, ...RECENT.filter(x => x !== name)].slice(0, 10); lss('drugs.recent', RECENT);
+};
+const _home0 = home;
+home = function () {
+  _home0();
+  const ok = n => D.drugs.some(d => d.name === n);
+  const f = FAV.filter(ok), r = RECENT.filter(ok).filter(n => !f.includes(n)).slice(0, 8);
+  if (!f.length && !r.length) return;
+  const chip = n => `<a class="chip" href="#d=${encodeURIComponent(n)}">${esc(cap(n))}</a>`;
+  $('#view').insertAdjacentHTML('afterbegin', `<div class="mine">
+    ${f.length ? `<div><b>★ 常用</b>${f.map(chip).join('')}</div>` : ''}
+    ${r.length ? `<div><b>最近看過</b>${r.map(chip).join('')}</div>` : ''}</div>`);
+};
+function doseByTopic(d) {
+  const m = new Map();
+  d.refs.forEach(r => { let ds = (r.doses || []).map(x => x.dose); if (!ds.length) return;
+    ds = [...new Set(ds.filter((x, i) => !ds.some((y, j) => j !== i && y.length > x.length && y.includes(x))))];
+    const L = m.get(r.topic_id) || []; const line = { sec: stripOrd(r.section), dose: ds.join('；'), r, n: d.name };
+    if (!L.some(x => x.dose === line.dose)) L.push(line); m.set(r.topic_id, L); });
+  return m;
+}
+function showCompare() {
+  let ns = []; try { ns = decodeURIComponent(location.hash.slice(3)).split('|'); } catch (e) { }
+  const ds = ns.map(n => D.drugs.find(d => d.name === n)).filter(Boolean).slice(0, 2);
+  if (!ds.length) return home();
+  const tname = t => { const x = topic(t); return x ? x[0] : '主題 ' + t; };
+  const pick = `<span class="pick">${ds.length === 2 ? '換掉右邊：' : `${esc(cap(ds[0].name))} 跟`}<input id="cmpQ" list="cmpL" placeholder="輸入另一個藥名或商品名" autocomplete="off"><datalist id="cmpL">${D.drugs.map(d => `<option value="${esc(d.name)}">`).join('')}</datalist></span>`;
+  let body = '<p class="muted">從上面挑另一個藥。比較表會把兩個藥寫在<b>同一個主題</b>的劑量排在同一列，一列一列對照；只有一邊有寫的主題放在後面。</p>';
+  if (ds.length === 2) {
+    const [A, B] = ds.map(doseByTopic), TA = new Set(ds[0].refs.map(r => r.topic_id)), TB = new Set(ds[1].refs.map(r => r.topic_id));
+    const keys = [...new Set([...A.keys(), ...B.keys()])].sort((x, y) => ((A.has(y) && B.has(y)) - (A.has(x) && B.has(x))) || tname(x).localeCompare(tname(y), 'zh-Hant'));
+    const cell = (L, d, t) => L ? L.map(x => `<div class="dl"><span class="dz">${esc(x.dose)}</span><small>${esc(x.sec)}</small></div>`).join('')
+      : `<span class="muted">${(d === 0 ? TA : TB).has(t) ? '有提到，沒寫劑量' : '這個主題沒提到'}</span>`;
+    const nBoth = keys.filter(t => A.has(t) && B.has(t)).length;
+    const both = [...TA].filter(t => TB.has(t));
+    body = `<table class="cmpt"><thead><tr><th>主題</th>${ds.map(d => `<th><a href="#d=${encodeURIComponent(d.name)}">${esc(cap(d.name))}</a></th>`).join('')}</tr></thead><tbody>
+      ${keys.map((t, i) => `${i === nBoth && nBoth ? '<tr class="sep"><td colspan="3">以下只有一邊寫了劑量</td></tr>' : ''}<tr><th>${esc(tname(t))}</th><td>${cell(A.get(t), 0, t)}</td><td>${cell(B.get(t), 1, t)}</td></tr>`).join('')}</tbody></table>
+      <div class="both"><b>兩個藥都出現的主題（${both.length}）</b>${both.map(t => `<span>${esc(tname(t))}</span>`).join('') || '<span class="muted">沒有</span>'}</div>`;
+  }
+  $('#view').innerHTML = `<div class="cmphd"><b>並排比較</b>${pick}</div>${body}`;
+  const q = $('#cmpQ'); if (ds.length < 2) q.focus();
+  const pickIt = () => { const v = q.value.trim().toLowerCase(), n = (D.drugs.find(d => d.name === v) || {}).name || ALIAS[v.replace(/\s+/g, '')] || ALIAS[v];
+    if (n && n !== ds[0].name) location.hash = 'x=' + encodeURIComponent(ds[0].name + '|' + n); };
+  q.addEventListener('change', pickIt); q.addEventListener('keydown', e => { if (e.key === 'Enter') pickIt(); });
+}
+
 window.addEventListener('hashchange', route);
 function route() {
   if (!D) return;
+  if (/^#x=/.test(location.hash)) { cur = null; showCompare(); window.scrollTo(0, 0); return; }
   const m = location.hash.match(/^#([cd])=(.+)$/);
   let key = '';
   try { key = m ? decodeURIComponent(m[2]) : ''; } catch (e) { }
@@ -415,6 +510,7 @@ function home() {
   $('#view').querySelectorAll('[data-cls]').forEach(b => b.onclick = () => go('c', b.dataset.cls));
   $('#view').querySelectorAll('.gh.fold').forEach(h => h.onclick = () => toggleGroup(h.dataset.g, 'home', h));
 }
+const CATORD = ['treatment', 'complications', 'clinical', 'diagnosis', 'prevention', 'etiology', 'definition', 'differential', 'risk_factors', 'epidemiology', 'prognosis'];
 function refsHtml(d) {
   const groups = new Map();
   d.refs.forEach(r => { if (!groups.has(r.topic_id)) groups.set(r.topic_id, []); groups.get(r.topic_id).push(r); });
@@ -422,12 +518,54 @@ function refsHtml(d) {
   const hl = s => esc(s).replace(re, '<mark>$1</mark>');
   return [...groups.entries()].map(([tid, refs]) => {
     const t = topic(tid);
-    return `<div class="grp"><div class="tp">${esc(t ? t[0] : '主題 ' + tid)}<small>${t ? esc(pageName(t[1])) : ''}</small></div>
-      ${refs.map(r => `<div class="ref" data-tid="${r.topic_id}" data-eid="${r.entry_id}" data-drug="${esc(d.name)}">
+    return `<div class="grp" data-g="${tid}"><div class="tp">${esc(t ? t[0] : '主題 ' + tid)}<small>${t ? esc(pageName(t[1])) : ''}</small></div>
+      ${refs.map(r => `<div class="ref${r.main ? '' : ' minor'}" data-cat="${esc(r.category)}" data-tid="${r.topic_id}" data-eid="${r.entry_id}" data-drug="${esc(d.name)}">
         <div class="rhead"><span class="sec">${esc(stripOrd(r.section) || '（未命名章節）')}<small> · ${esc(D.cats[r.category] || r.category || '')}</small></span>
+          <button type="button" class="whole">看整則</button>
           <a class="open" href="${kbHref(r, d.name)}" target="_blank" rel="noopener" title="在新分頁開知識庫的原條目">原條目 ↗</a></div>
-        <span class="ex">${hl(r.snippet)}</span><div class="full" hidden></div></div>`).join('')}</div>`;
+        <div class="ex">${hl(r.snippet)}</div><div class="full" hidden></div></div>`).join('')}</div>`;
   }).join('');
+}
+// 每個藥預先抽好「條目裡提到這個藥的那一段」（p/<key>.json），進頁面就直接顯示，不用逐則點開
+let PMAP = null;
+const psgCache = new Map();
+async function loadPsg(name) {
+  try {
+    if (!PMAP) PMAP = await fetch('p/_map.json?v=82819423f246').then(r => r.json());
+    const k = PMAP[name]; if (!k) return {};
+    if (!psgCache.has(k)) psgCache.set(k, fetch('p/' + k + '.json?v=82819423f246').then(r => r.json()).catch(() => ({})));
+    return await psgCache.get(k);
+  } catch (e) { return {}; }
+}
+async function fillPsg(root, name) {
+  const P = await loadPsg(name);
+  root.querySelectorAll('.ref').forEach(el => {
+    if (el.dataset.drug !== name || el.dataset.pf) return;
+    const p = P[el.dataset.eid]; if (!p) return;
+    const ex = el.querySelector('.ex');
+    ex.innerHTML = '<div class="md">' + md(p) + '</div>';
+    ex.querySelectorAll('a[data-jump]').forEach(a => { a.removeAttribute('href'); a.classList.add('dead'); });
+    markDrug(ex, name); ex.classList.add('psg'); el.dataset.pf = '1';
+  });
+}
+// 藥物頁上方：依用途篩選、只看重點、主題目錄
+function drugTools(d) {
+  const cnt = {}; d.refs.forEach(r => cnt[r.category] = (cnt[r.category] || 0) + 1);
+  const cats = CATORD.filter(c => cnt[c]).concat(Object.keys(cnt).filter(c => !CATORD.includes(c)));
+  const nMain = d.refs.filter(r => r.main).length;
+  const tids = [...new Set(d.refs.map(r => r.topic_id))];
+  return `<div class="fbar"><span class="fchips"><button type="button" class="on" data-fc="">全部 <i>${d.refs.length}</i></button>${cats.map(c =>
+      `<button type="button" data-fc="${esc(c)}">${esc(D.cats[c] || c)} <i>${cnt[c]}</i></button>`).join('')}</span>
+    ${nMain && nMain < d.refs.length ? `<label class="mj" title="只留藥名是粗體或反覆提到的出處"><input type="checkbox" id="onlyMain"> 只看重點（${nMain}）</label>` : ''}
+    ${tids.length > 4 ? `<details class="tnav"><summary>主題目錄（${tids.length}）</summary><div>${tids.map(tid => { const t = topic(tid);
+      return `<a href="#" data-tj="${tid}">${esc(t ? t[0] : '主題 ' + tid)}<i>${d.refs.filter(r => r.topic_id === tid).length}</i></a>`; }).join('')}</div></details>` : ''}</div>`;
+}
+function applyFilter() {
+  const v = $('#view'), on = v.querySelector('.fchips .on'), fc = on ? on.dataset.fc : '';
+  const om = v.querySelector('#onlyMain'), main = om && om.checked;
+  v.querySelectorAll('.ref').forEach(el => el.hidden = (fc && el.dataset.cat !== fc) || (main && el.classList.contains('minor')));
+  v.querySelectorAll('.grp').forEach(g => g.hidden = !g.querySelector('.ref:not([hidden])'));
+  v.querySelectorAll('.tnav a').forEach(a => { const g = v.querySelector(`.grp[data-g="${a.dataset.tj}"]`); a.classList.toggle('off', !g || g.hidden); });
 }
 // 用藥總表：同一類每個藥在各主題寫到的劑量（後端從藥名後緊接的數字＋單位抓出來），超過 20 列拆下一張
 function doseTables(members) {
@@ -473,7 +611,7 @@ function doseTables(members) {
 // 點出處：就地展開整則條目（依主題載入 e/t<主題>.json），再點一次收起
 const entryCache = new Map();
 function loadEntries(tid) {
-  if (!entryCache.has(tid)) entryCache.set(tid, fetch('e/t' + tid + '.json?v=17f182fa4972').then(r => {
+  if (!entryCache.has(tid)) entryCache.set(tid, fetch('e/t' + tid + '.json?v=82819423f246').then(r => {
     if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).catch(e => { entryCache.delete(tid); throw e; }));
   return entryCache.get(tid);
 }
@@ -496,9 +634,9 @@ function markDrug(root, name) {
   });
 }
 async function toggleRef(el) {
-  const full = el.querySelector('.full'), ex = el.querySelector('.ex');
-  if (el.classList.contains('open')) { el.classList.remove('open'); full.hidden = true; ex.hidden = false; return; }
-  el.classList.add('open');
+  const full = el.querySelector('.full'), ex = el.querySelector('.ex'), b = el.querySelector('.whole');
+  if (el.classList.contains('open')) { el.classList.remove('open'); full.hidden = true; ex.hidden = false; b.textContent = '看整則'; return; }
+  el.classList.add('open'); b.textContent = '收起整則';
   if (!full.dataset.done) {
     full.hidden = false; full.innerHTML = '<div class="muted">載入中…</div>';
     try {
@@ -508,7 +646,7 @@ async function toggleRef(el) {
       full.querySelectorAll('a[data-jump]').forEach(a => { a.removeAttribute('href'); a.classList.add('dead'); });
       markDrug(full, el.dataset.drug);
       full.dataset.done = '1';
-    } catch (err) { full.innerHTML = '<div class="muted">載入失敗：' + esc(err.message) + '</div>'; el.classList.remove('open'); return; }
+    } catch (err) { full.innerHTML = '<div class="muted">載入失敗：' + esc(err.message) + '</div>'; el.classList.remove('open'); b.textContent = '看整則'; return; }
   }
   full.hidden = false; ex.hidden = true;
 }
@@ -517,10 +655,12 @@ function bindView() {
   v.querySelectorAll('[data-go-cls]').forEach(a => a.onclick = ev => { ev.preventDefault(); go('c', a.dataset.goCls); });
   v.querySelectorAll('[data-go-drug]').forEach(a => a.onclick = ev => { ev.preventDefault(); go('d', a.dataset.goDrug); });
   v.querySelectorAll('tr[data-href]').forEach(tr => tr.onclick = () => window.open(tr.dataset.href, '_blank', 'noopener'));
-  v.querySelectorAll('div.ref').forEach(el => el.onclick = ev => {
-    if (ev.target.closest('a,.full')) return;
-    toggleRef(el);
-  });
+  v.querySelectorAll('div.ref .whole').forEach(b => b.onclick = () => toggleRef(b.closest('.ref')));
+  v.querySelectorAll('.fchips button').forEach(b => b.onclick = () => {
+    v.querySelectorAll('.fchips button').forEach(x => x.classList.toggle('on', x === b)); applyFilter(); });
+  const om = v.querySelector('#onlyMain'); if (om) om.onchange = applyFilter;
+  v.querySelectorAll('.tnav a').forEach(a => a.onclick = ev => { ev.preventDefault();
+    const g = v.querySelector(`.grp[data-g="${a.dataset.tj}"]`); if (g && !g.hidden) g.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 }
 function showClass(key) {
   const c = D.classes.find(x => x.key === key);
@@ -528,23 +668,33 @@ function showClass(key) {
   const members = byCls.get(key) || [];
   $('#view').innerHTML = `<h2 class="dn" style="--gc:${gc(c.group)}">${esc(c.name)}</h2>
     <div class="clsline"><span class="gtag" style="--gc:${gc(c.group)}">${esc(c.group)}</span> ${members.length} 種藥物</div>
-    ${members.map(d => `<details class="dsec"${members.length <= 3 ? ' open' : ''}>
+    ${members.map(d => `<details class="dsec" data-drug="${esc(d.name)}"${members.length <= 3 ? ' open' : ''}>
       <summary><b>${esc(cap(d.name))}</b><small>${d.term ? '類別總稱 · ' : ''}${d.n_topics} 個主題</small>
         <a href="#d=${encodeURIComponent(d.name)}" data-go-drug="${esc(d.name)}">單獨看 →</a></summary>
       <div class="refs">${refsHtml(d)}</div></details>`).join('')}
     ${doseTables(members)}`;
   bindView();
+  $('#view').querySelectorAll('details.dsec').forEach(dt => {
+    const run = () => { if (dt.open) fillPsg(dt, dt.dataset.drug); };
+    dt.addEventListener('toggle', run); run();
+  });
 }
+// 劑量一覽預設展開的上限：手機畫面窄，表格很佔空間，筆數少才展開
+const doseOpenMax = () => matchMedia('(max-width:860px)').matches ? 3 : 8;
 function showDrug(name) {
   const d = D.drugs.find(x => x.name === name);
   if (!d) return home();
   const key = d.cls || '_none', c = D.classes.find(x => x.key === key);
   const sib = (byCls.get(key) || []).filter(x => x.name !== name);
+  const nDose = d.refs.filter(r => r.doses && r.doses.length).length, hasDose = nDose > 0;
   $('#view').innerHTML = `<h2 class="dn" style="--gc:${gc(c ? c.group : '其他')}">${esc(cap(d.name))}</h2>
     <div class="clsline">類別：<a href="#c=${encodeURIComponent(key)}" data-go-cls="${key}">${esc(c ? c.name : '其他')}</a> · 出現在 ${d.n_topics} 個主題
       ${sib.length ? `<br>同類：${sib.slice(0, 20).map(x => `<a href="#d=${encodeURIComponent(x.name)}" data-go-drug="${esc(x.name)}">${esc(cap(x.name))}</a>`).join('、')}${sib.length > 20 ? '…' : ''}` : ''}</div>
+    ${hasDose ? `<details class="dosebox"${nDose <= doseOpenMax() ? ' open' : ''}><summary>劑量一覽<small>（${nDose} 筆${nDose > doseOpenMax() ? '，點開看' : ''}）</small></summary>${doseTables([d]).replace(/<caption>用藥總表<\/caption>/g, '')}</details>` : ''}
+    ${drugTools(d)}
     ${refsHtml(d)}`;
   bindView();
+  fillPsg($('#view'), d.name);
 }
 // 側欄把手：桌機收起／打開整個側欄（記住），手機當抽屜
 const mq = matchMedia('(max-width:860px)');
@@ -556,5 +706,90 @@ const topBtn = $('#top');
 addEventListener('scroll', () => { topBtn.style.display = scrollY > 600 ? 'block' : 'none'; }, { passive: true });
 topBtn.onclick = () => scrollTo({ top: 0, behavior: 'smooth' });
 </script>
+<style>
+/* ── 藥物頁直接顯示相關段落（2026-12）── */
+.ref{cursor:default;padding:9px 14px}
+.ref .sec::before{content:none}
+.ref.open .rhead{cursor:default}
+.ref .whole{flex:none;font:inherit;font-size:12.5px;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:0 7px;background:var(--card);cursor:pointer}
+.ref .whole:hover{color:var(--accent);border-color:var(--accent)}
+.ref .ex.psg{margin-top:4px}
+.ref .ex.psg .md{font-size:15px;line-height:1.75}
+.ref .ex.psg .md>:first-child{margin-top:0}.ref .ex.psg .md>:last-child{margin-bottom:0}
+.ref .ex.psg .md p{margin:.4em 0}
+.ref .ex.psg .md ul,.ref .ex.psg .md ol{margin:.3em 0;padding-left:1.4em}
+.ref.minor .sec{color:var(--muted)}
+.fbar{position:sticky;top:0;z-index:6;background:var(--bg);display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 0 8px;margin:6px 0 4px;border-bottom:1px solid var(--line)}
+.fchips{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;max-width:100%;scrollbar-width:thin;padding-bottom:2px}
+.fchips button{flex:none;white-space:nowrap}
+.fchips button{font:inherit;font-size:13.5px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:2px 11px;cursor:pointer}
+.fchips button i{font-style:normal;color:var(--muted);font-size:12px;margin-left:2px}
+.fchips button.on{background:var(--accent);border-color:var(--accent);color:#fff}.fchips button.on i{color:#fff;opacity:.85}
+.mj{font-size:13.5px;display:flex;align-items:center;gap:6px;cursor:pointer}.mj small{color:var(--muted);font-size:12px}
+.tnav{margin:8px 0 2px;font-size:14px}.tnav summary{cursor:pointer;color:var(--muted)}
+.tnav div{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tnav a{font-size:13px;text-decoration:none;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:1px 8px;background:var(--card)}
+.tnav a i{font-style:normal;color:var(--muted);margin-left:4px;font-size:12px}.tnav a.off{opacity:.35;pointer-events:none}
+.tnav a:hover{border-color:var(--accent);color:var(--accent)}
+.dosebox{margin:10px 0 6px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:6px 14px}
+.dosebox{overflow-x:auto}
+.dosebox summary{cursor:pointer;font-weight:700;color:var(--accent);padding:4px 0}.dosebox summary small{font-weight:400;color:var(--muted);font-size:13px}
+.dosebox table.dose{margin:6px 0 8px}
+.grp{scroll-margin-top:70px}
+@media (max-width:860px){.fbar{top:0}.mj small{display:none}}
+</style>
+<!-- unify-2026-12 --><style>
+/* ===== 外觀統一（2026-12）：只在新版生效，切回舊版整段失效 ===== */
+html.skin-new:root{--bg:#f6f1e7;--card:#fffdf8;--soft2:#f1ebe0;--line:#e6dccb;--ink:#2a2420;--muted:#776c5e;--link:#1f5fbf;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;--sans:"Noto Sans TC","PingFang TC",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){html.skin-new:root{--bg:#1a1815;--card:#221f1b;--soft2:#2b2722;--line:#3a352e;--ink:#ece7de;--muted:#a39b8e;--link:#8fb8f2}}
+html.skin-new body{font-family:var(--sans)}
+html.skin-new[data-fs=s] body{zoom:.92}
+html.skin-new[data-fs=l] body{zoom:1.1}
+
+html.skin-new:root{--accent:#2e5fa8;--accent-soft:#e3ebf6;--row:#f9f4ea}
+@media (prefers-color-scheme:dark){html.skin-new:root{--accent:#86aef0;--accent-soft:#1f2a3d;--row:#26221d}}
+html.skin-new body{line-height:1.8}
+html.skin-new .md{font-size:16.5px;line-height:1.8}
+html.skin-new .md table{font-size:14.5px}
+html.skin-new .ref .ex{font-size:15.5px;line-height:1.8}
+html.skin-new .ctx,html.skin-new .hint,html.skin-new details.dsec>summary small,html.skin-new .ggrid button span{font-size:13.5px}
+html.skin-new .list button small{font-size:12.5px}
+html.skin-new table.dose{font-size:15px}
+html.skin-new table.dose td{font-variant-numeric:tabular-nums}
+</style>
+<style>
+/* ── 2026-12 新增功能 ── */
+#list .chip small.al{opacity:.6;font-size:.82em}
+h2.dn{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 14px}
+.dact{display:inline-flex;gap:4px;margin-left:auto;font-size:14px;font-weight:400}
+.dact .ic{font:inherit;font-size:13.5px;border:0;background:none;color:var(--muted,#776c5e);padding:3px 8px;border-radius:7px;cursor:pointer;text-decoration:none}
+.dact .ic:hover{background:var(--soft2,#f1ebe0);color:var(--ink)}.dact .ic.on{color:#b7791f}
+.dosebox summary .crs{float:right;font-weight:400;font-size:13px;color:var(--muted,#776c5e);font-family:"JetBrains Mono",monospace}
+.dosebox .crl{margin:2px 0 6px;font-size:13.5px;color:var(--muted,#776c5e)}.dosebox .crl b{color:var(--ink);font-family:"JetBrains Mono",monospace}
+.fbar .tnav{margin:0;position:relative}.fbar .tnav summary{font-size:14px}
+.fbar .tnav[open] div{position:absolute;left:0;top:calc(100% + 6px);z-index:8;width:min(560px,80vw);max-height:50vh;overflow:auto;padding:10px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.12)}
+.mine{display:flex;flex-direction:column;gap:8px;margin:0 0 18px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card,#fff)}
+.mine div{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.mine b{margin-right:6px;font-size:14px}
+.mine .chip{font-size:14px;border:1px solid var(--line);border-radius:999px;padding:2px 10px;text-decoration:none}
+.cmphd{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:12px}.cmphd b{font-size:18px}
+.cmphd .pick{font-size:14px;color:var(--muted)}.cmphd input{font:inherit;font-size:15px;margin-left:6px;padding:5px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);width:240px}
+.both{margin:0 0 16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:14px;line-height:2}
+.both b{margin-right:8px}.both span{display:inline-block;margin:0 6px 0 0;padding:0 9px;border-radius:999px;background:var(--accent-soft,#e3ebf6)}
+table.cmpt{width:100%;table-layout:fixed;overflow-wrap:anywhere;border-collapse:collapse;font-size:14.5px;line-height:1.6;margin-bottom:16px}
+table.cmpt th,table.cmpt td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top;text-align:left}
+table.cmpt thead th{position:sticky;top:0;background:var(--card);font-size:16px;z-index:2}
+table.cmpt tr>*:first-child{width:22%}table.cmpt tbody th{font-weight:600}
+table.cmpt .dl+.dl{margin-top:6px}table.cmpt .dz{font-weight:600}table.cmpt .dl small{display:block;color:var(--muted);font-size:12.5px}
+table.cmpt tr.sep td{background:var(--soft2,#f1ebe0);color:var(--muted);font-size:13px;padding:4px 10px}
+/* 內文字體：英文用系統字（SF），中文用蘋方，粗體不要太黑，行距放鬆 */
+html.skin-new .md,html.skin-new .ex,html.skin-new .ex.psg{font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue","PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;font-size:16px;line-height:1.85;color:color-mix(in srgb,var(--ink) 88%,var(--bg));letter-spacing:.01em}
+html.skin-new .md strong,html.skin-new .ex strong,html.skin-new .md b,html.skin-new .ex b{font-weight:600;color:var(--ink)}
+html.skin-new .md table,html.skin-new .ex table{font-size:14.5px;line-height:1.7}
+html.skin-new .ex mark,html.skin-new .md mark{background:color-mix(in srgb,#ffe066 55%,transparent);padding:0 1px;border-radius:2px}
+@media (max-width:860px){table.cmpt tbody th{width:auto}table.cmpt{font-size:13.5px}}
+</style>
+<!-- hub-2026-12 --><script src="../shared/hub.js" defer></script>
+<script>if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 </body>
 </html>

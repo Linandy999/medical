@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="zh-Hant"><head><!-- unify-2026-12 --><script>(function(){var d=document.documentElement;try{if((localStorage.getItem('medkb.skin')||'new')==='new')d.classList.add('skin-new');var f=localStorage.getItem('medkb.fs');if(f)d.setAttribute('data-fs',f)}catch(e){d.classList.add('skin-new')}})();</script><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>病人清單</title>
 <meta name="claude:search" content="An editable ward patient list for clinical rotations: a sidebar of patients by bed and an editor for each one with basic data, history, underlying disease, vaccines, vital signs and I/O, physical exam, a multi-day lab table with abnormal flags, culture, imaging, current medications with day counts, the current plan and a to-do checklist. Data stays in the viewer's own browser and can be backed up as JSON or copied as handover text. Similar to a resident's census or sign-out sheet.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -53,6 +53,7 @@ input.md{max-width:7.5em;padding-inline:6px;font-variant-numeric:tabular-nums}
 <aside class="side" id="side">
   <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div><a class="kbl" href="../">‹ 總覽</a><h1>病人<b>清單</b></h1><div class="sub" id="sum">—</div></div><button class="ghost sidex" id="sideClose" aria-label="收起病人清單" title="收起清單">«</button></div>
   <div class="srow"><button class="pri" id="add">＋ 新增病人</button><button id="allTodo">待辦總覽</button></div>
+  <div class="srow bk"><button id="bkOut" title="把所有病人資料存成一個檔案，放在這台裝置">⤓ 備份</button><button id="bkIn" title="從備份檔還原">⤒ 還原</button><input type="file" id="bkFile" accept=".json,application/json" hidden></div>
   <input id="q" type="search" placeholder="搜尋床號、姓名、診斷" aria-label="搜尋">
   <label class="sub" style="display:flex;gap:8px;align-items:center"><input id="showDc" type="checkbox" style="width:auto"> 顯示已出院</label>
   <div class="list" id="list"></div>
@@ -216,14 +217,17 @@ const $=s=>document.querySelector(s);
 
 function blank(){return{id:uid(),bed:'',name:'',mrn:'',age:'',sex:'',admit:today(),vs:'',cc:'',fh:'',abcd:'',surg:'',dx:'',his:'',under:'',vaccine:'',allergy:'',exam:'',plan:'',
  vitals:[],labs:{cols:[{id:uid(),date:today(),label:'入院'}],v:{}},cultures:[],images:[],meds:[],o2:[],drains:[],dial:[],lines:[],hist:Object.fromEntries(HK.map(k=>[k,[]])),diets:[],todos:[],prog:{},dc:false}}
-function demo(){const p=blank(),c1=p.labs.cols[0],c2={id:uid(),date:shift(-1),label:'F/U'};
- c1.date=shift(-3);
+function demo(){const p=blank(),c1=p.labs.cols[0],c2={id:uid(),date:shift(0),label:'F/U'},c3={id:uid(),date:shift(-3),label:''},c4={id:uid(),date:shift(-2),label:''},c5={id:uid(),date:shift(-1),label:''};
+ c1.date=shift(-4);c1.label='入院';
  Object.assign(p,{demo:true,bed:'12-1',name:'示範病人',mrn:'0000000',age:'72',sex:'M',admit:shift(-3),dx:'CAP, RLL',surg:'2019 Lap. cholecystectomy',
  cc:'發燒、咳嗽有黃痰 3 天',his:'3 天前開始發燒、咳嗽有黃痰，伴隨活動時喘，ER CXR 見 RLL consolidation 收住院。',under:'HTN、DM type 2（metformin）',vaccine:'Influenza 2026/10；PCV 未接種',allergy:'NKDA',
  exam:'Conscious clear, coarse crackles over RLL, no leg edema',plan:'1. CAP：ceftriaxone + azithromycin，follow 臨床與 CRP\n2. DM：hold metformin，改 RI sliding scale\n3. HTN：續原藥，BP 目標 <140/90'});
- p.labs.cols.push(c2);
+ p.labs.cols.push(c3,c4,c5,c2);
  p.labs.v[c1.id]={wbc:'14.2',seg:'86',lym:'8',hb:'12.8',plt:'215',crp:'12.4',bun:'28',cre:'1.4',gfr:'48',na:'133',k:'4.1',ast:'32',alt:'28',tbil:'0.9',glu:'248',lac:'2.6'};
- p.labs.v[c2.id]={wbc:'10.8',seg:'78',hb:'12.1',plt:'230',crp:'7.9',bun:'20',cre:'1.1',gfr:'65',na:'136',k:'3.8',glu:'182'};
+ p.labs.v[c3.id]={wbc:'15.1',seg:'88',hb:'12.4',plt:'198',crp:'14.8',bun:'31',cre:'1.6',gfr:'41',na:'132',k:'4.4',glu:'226',lac:'2.1'};
+ p.labs.v[c4.id]={wbc:'12.6',seg:'82',hb:'12.2',plt:'206',crp:'11.2',bun:'25',cre:'1.3',gfr:'53',na:'134',k:'4.0',glu:'198'};
+ p.labs.v[c5.id]={wbc:'10.8',seg:'78',hb:'12.1',plt:'230',crp:'7.9',bun:'20',cre:'1.1',gfr:'65',na:'136',k:'3.8',glu:'182'};
+ p.labs.v[c2.id]={wbc:'8.6',seg:'71',hb:'12.3',plt:'252',crp:'4.2',bun:'17',cre:'1.0',gfr:'73',na:'137',k:'3.4',glu:'164'};
  p.vitals=[{t:'今晨 08:00',bp:'132/78',hr:'88',bt:'37.6',rr:'20',spo2:'95% RA',io:'1800/1500'},{t:'入院',bp:'118/66',hr:'108',bt:'38.9',rr:'24',spo2:'91% RA',io:''}];
  p.cultures=[{date:shift(-3),spec:'Sputum',result:'GPC in chains',sens:'',status:'prelim'},{date:shift(-3),spec:'Blood',result:'No growth 48 hr',sens:'',status:'pending'}];
  p.images=[{date:shift(-3),mod:'CXR',finding:'RLL consolidation with air bronchogram, no pleural effusion'}];
@@ -430,7 +434,7 @@ function renderList(){
   .sort((a,b)=>(a.dc-b.dc)||String(a.bed).localeCompare(String(b.bed),'zh',{numeric:true}));
  $('#list').innerHTML=ps.map(p=>{const h=dnum(p.admit),n=pend(p);return`<button class="pt${p.dc?' dc':''}" data-id="${esc(p.id)}" aria-current="${p.id===S.sel}">
   <span class="bed">${esc(p.bed)||'—'}</span><span class="nm">${esc(p.name)||'未命名'} <small>${esc(p.age)}${esc(p.sex)}</small></span>
-  <span class="hd">${p.dc?'已出院':h?'住院第'+h+'天':''}</span><span class="dx">${esc(p.dx)||'&nbsp;'}</span><span class="vs">${p.vs?'主治 '+esc(p.vs):''}</span></button>`}).join('')||'<div class="sub">沒有符合的病人</div>';
+  <span class="hd">${p.dc?'已出院':h?'住院第'+h+'天':''}</span><span class="dx">${esc(p.dx)||'&nbsp;'}</span><span class="vs">${!p.dc&&alerts(p).length?`<em class="al" title="有 ${alerts(p).length} 項提醒">⚑ ${alerts(p).length} 項提醒</em>`:p.vs?'主治 '+esc(p.vs):''}</span></button>`}).join('')||'<div class="sub">沒有符合的病人</div>';
  const act=S.patients.filter(p=>!p.dc);
  $('#sum').textContent=`${act.length} 位住院中・待辦 ${act.reduce((a,p)=>a+pend(p),0)} 項・${today()}`;
 }
@@ -480,7 +484,7 @@ function labTable(){
  const L=cur().labs;L.cols.sort((a,b)=>skey(a.date)-skey(b.date));
  const tab=S.labTab??'all',n=L.cols.length+2,val=k=>L.cols.some(c=>(L.v[c.id]||{})[k]);
  const head=`<tr><th>項目 <small>單位</small></th>${L.cols.map(c=>`<th><div style="display:flex;gap:2px;align-items:center"><input class="md" data-lc="${c.id}" data-lf="date" value="${esc(c.date)}" placeholder="MM/DD" inputmode="numeric" maxlength="5" aria-label="檢驗日期"><button class="x ghost" data-dcol="${c.id}" aria-label="刪除此次檢驗">✕</button></div></th>`).join('')}<th>參考值</th></tr>`;
- const row=([k,l,u,lo,hi])=>`<tr data-row="${k}"><td><b>${l}</b><small>${u}</small></td>${L.cols.map(c=>{const v=(L.v[c.id]||{})[k]||'';return`<td><input data-lv="${c.id}" data-lk="${k}" value="${esc(v)}" class="${flag(k,v)}" inputmode="decimal" aria-label="${l} ${esc(c.date)}"></td>`}).join('')}<td class="ref">${lo==null&&hi==null?'':(lo==null?'<'+hi:hi==null?'≥'+lo:lo+'–'+hi)}</td></tr>`;
+ const row=([k,l,u,lo,hi])=>`<tr data-row="${k}"><td><b>${l}</b><small>${u}</small>${spark(L,k)}</td>${L.cols.map(c=>{const v=(L.v[c.id]||{})[k]||'';return`<td><input data-lv="${c.id}" data-lk="${k}" value="${esc(v)}" class="${flag(k,v)}" inputmode="decimal" aria-label="${l} ${esc(c.date)}"${k==='gfr'&&!v?` placeholder="${gfrEst(c.id)}" title="由 Cre、年齡、性別估算（CKD-EPI 2021）"`:''}></td>`}).join('')}<td class="ref">${lo==null&&hi==null?'':(lo==null?'<'+hi:hi==null?'≥'+lo:lo+'–'+hi)}</td></tr>`;
  let body;
  body=LAB.map(([g,it],gi)=>{const filled=it.filter(r=>val(r[0])),open=S.gopen?.[gi]??(filled.length>0||COMMON.includes(gi));
   const all=!S.compact||!filled.length,shown=all?it:filled;
@@ -503,6 +507,7 @@ function renderMain(){
   <span class="vl">主治</span><input class="v" data-p="vs" value="${esc(p.vs)}" aria-label="主治醫師">
   <span class="hdbadge" id="hdb">${p.dc?'已出院':h?'住院第 '+h+' 天':'住院第 — 天'}</span></div>
   <div class="acts">${p.dc?'':'<button id="progb">每日病程</button>'}<button id="dcb">${p.dc?'恢復住院':'出院'}</button><button id="delp">刪除</button></div></div>
+ ${alertsHtml(p)}
 
  ${p.dc?`<section class="sec" id="s-course"><header><h2>Hospital course</h2><div class="acts"><button id="cRegen">重新產生</button><button id="cCopy" class="pri">複製</button></div></header>
   <div class="grid" style="margin-bottom:10px">${fld('dcDate','出院日','md')}</div><textarea class="grow" data-p="course" rows="1">${esc(p.course||'')}</textarea></section>`:''}
@@ -862,7 +867,105 @@ function renderAll(){shownDay=today();renderList();renderMain()}
 function dayCheck(){if(today()===shownDay)return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&$('#main').contains(a)){a.addEventListener('blur',dayCheck,{once:true});return}const y=scrollY;renderAll();scrollTo(0,y)}
 setInterval(dayCheck,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)dayCheck()});addEventListener('focus',dayCheck);
 document.body.classList.toggle('sideoff',!!S.sideOff);
+
+/* ===== 2026-12 新增：提醒、Lab 趨勢、eGFR 估算、備份還原 ===== */
+/* 抗生素判斷沿用原本的 ABX 正規式 */
+function alerts(p){
+ const A=[],t=pd(today());if(!t)return A;
+ (p.cultures||[]).forEach(c=>{const d=pd(c.date);if(!d||!c.spec)return;const n=Math.round((t-d)/864e5);
+  if(n>=2&&(c.status||'pending')==='pending')A.push({k:'cx',t:`${c.spec} 培養（${c.date}）送出 ${n} 天，還沒有結果`});
+  else if(n>=4&&c.status==='prelim')A.push({k:'cx',t:`${c.spec} 培養（${c.date}）${n} 天了仍是初步報告`})});
+ (p.meds||[]).forEach(m=>{if(!m.name)return;const s=pd(m.start),e=pd(m.stop);
+  if(e&&+e===+t)A.push({k:'med',t:`${m.name} 今天是最後一天${s?'（D'+(Math.round((e-s)/864e5)+1)+'）':''}`});
+  else if(e&&Math.round((e-t)/864e5)===1)A.push({k:'med',t:`${m.name} 明天停藥（${m.stop}）`});
+  else if(!e&&s&&ABX.test(m.name)){const d=Math.round((t-s)/864e5)+1;if(d>=7)A.push({k:'med',t:`${m.name} 已用到第 ${d} 天，還沒設結束日`})}});
+ return A}
+function alertsHtml(p){if(p.dc)return'';const A=alerts(p);if(!A.length)return'';
+ return`<div class="alerts" role="status"><b>提醒</b><ul>${A.map(a=>`<li class="a-${a.k}">${esc(a.t)}</li>`).join('')}</ul></div>`}
+const num=v=>{const n=parseFloat(String(v||'').replace(/[<>≥≤,]/g,''));return isNaN(n)?null:n};
+function spark(L,k){
+ const pts=L.cols.map(c=>num((L.v[c.id]||{})[k])).map((v,i)=>[i,v]).filter(x=>x[1]!=null);
+ if(pts.length<2)return'';const r=LABI[k]||[],ys=pts.map(x=>x[1]),lo=Math.min(...ys),hi=Math.max(...ys),W=58,H=16,n=L.cols.length-1||1;
+ const X=i=>2+i/n*(W-4),Y=v=>hi===lo?H/2:H-2-(v-lo)/(hi-lo)*(H-4);
+ const last=pts[pts.length-1][1],f=flag(k,last);
+ return`<svg class="spk${f?' '+f:''}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-label="趨勢 ${ys.join('→')}"><polyline points="${pts.map(([i,v])=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' ')}"/><circle cx="${X(pts[pts.length-1][0]).toFixed(1)}" cy="${Y(last).toFixed(1)}" r="2"/></svg>`}
+/* CKD-EPI 2021（不分種族）：Cre＋年齡＋性別 */
+function gfrEst(cid){const p=cur(),cr=num((p.labs.v[cid]||{}).cre),age=num(p.age),sx=String(p.sex||'').trim().toUpperCase();
+ if(!cr||!age||!/^[MF]/.test(sx))return'';const F=sx[0]==='F',k=F?.7:.9,a=F?-.241:-.302;
+ const g=142*Math.pow(Math.min(cr/k,1),a)*Math.pow(Math.max(cr/k,1),-1.2)*Math.pow(.9938,age)*(F?1.012:1);return'≈'+Math.round(g)}
+M.addEventListener('input',e=>{const t=e.target;if(!t.dataset||!t.dataset.lv)return;const k=t.dataset.lk,L=cur().labs;
+ const tr=t.closest('tr'),td=tr&&tr.firstElementChild;if(td){const o=td.querySelector('svg.spk');const s=spark(L,k);if(o)o.outerHTML=s||'';else if(s)td.insertAdjacentHTML('beforeend',s)}
+ if(k==='cre'){const g=M.querySelector(`input[data-lv="${t.dataset.lv}"][data-lk="gfr"]`);if(g&&!g.value)g.placeholder=gfrEst(t.dataset.lv)}});
+/* 備份／還原：檔案只存在這台裝置，不會上傳 */
+function bkName(){const d=new Date();return`病人清單備份_${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}.json`}
+function bkInfo(){}  /* 不顯示備份提醒（使用者 2026-12-13） */
+$('#bkOut').onclick=()=>{S.lastBk=Date.now();save();
+ const b=new Blob([JSON.stringify({app:'ptlist',v:1,at:new Date().toISOString(),data:S})],{type:'application/json'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=bkName();document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);bkInfo()};
+$('#bkIn').onclick=()=>$('#bkFile').click();
+$('#bkFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let j;
+ try{j=JSON.parse(await f.text());j=j&&j.data||j;if(!j||!Array.isArray(j.patients))throw 0}catch(_){await ask('無法還原','這個檔案不是病人清單的備份檔。','知道了');return}
+ const ok=await ask('還原備份',`備份裡有 ${j.patients.length} 位病人（住院中 ${j.patients.filter(p=>!p.dc).length} 位）。還原會取代目前的 ${S.patients.length} 位；還原後可以按「復原上一步」回到現在的狀態。`,'還原');
+ if(!ok)return;snap();S=j;S.patients.forEach(mig);save();renderAll();bkInfo()};
+
+/* 近 5 次變化：重要項目一眼看趨勢（在 Lab 表上方） */
+const TREND=['wbc','seg','hb','plt','crp','pct','bun','cre','gfr','na','k','glu','lac','ast','alt','tbil','alb','inr'];
+function trendCard(){const L=cur().labs,cols=[...L.cols].sort((a,b)=>skey(a.date)-skey(b.date)).slice(-5);
+ const rows=TREND.filter(k=>LABI[k]&&cols.filter(c=>num((L.v[c.id]||{})[k])!=null).length>=2);
+ if(!rows.length)return'';
+ const big=k=>{const pts=cols.map((c,i)=>[i,num((L.v[c.id]||{})[k])]).filter(x=>x[1]!=null),ys=pts.map(x=>x[1]),lo=Math.min(...ys),hi=Math.max(...ys),Wd=120,H=26,n=cols.length-1||1;
+  const X=i=>4+i/n*(Wd-8),Y=v=>hi===lo?H/2:H-4-(v-lo)/(hi-lo)*(H-8);
+  return`<svg class="tb" viewBox="0 0 ${Wd} ${H}" width="${Wd}" height="${H}"><polyline points="${pts.map(([i,v])=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' ')}"/>${pts.map(([i,v])=>`<circle class="${flag(k,String(v))}" cx="${X(i).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="2.6"/>`).join('')}</svg>`};
+ return`<div class="trend"><div class="th"><b>近 ${cols.length} 次變化</b><span>${cols.map(c=>esc(c.date)).join(' · ')}</span></div><table>${rows.map(k=>{const r=LABI[k],vs=cols.map(c=>(L.v[c.id]||{})[k]||''),ns=vs.map(num).filter(x=>x!=null),d=ns[ns.length-1]-ns[0];
+  return`<tr><th>${r[1]}<small>${r[2]||''}</small></th>${vs.map(v=>`<td class="${flag(k,v)}">${esc(v)||'<i>–</i>'}</td>`).join('')}<td class="sp">${big(k)}</td><td class="ar">${d>0?'↑':d<0?'↓':'→'}</td></tr>`}).join('')}</table></div>`}
+const _labTable0=labTable;labTable=function(){return trendCard()+_labTable0()};
+const _renderList0=renderList;renderList=function(){_renderList0();bkInfo()};
 renderAll();
 }
 </script>
+<!-- unify-2026-12 --><style>
+/* ===== 外觀統一（2026-12）：只在新版生效，切回舊版整段失效 ===== */
+html.skin-new:root{--bg:#f6f1e7;--card:#fffdf8;--soft2:#f1ebe0;--line:#e6dccb;--ink:#2a2420;--muted:#776c5e;--link:#1f5fbf;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;--sans:"Noto Sans TC","PingFang TC",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){html.skin-new:root{--bg:#1a1815;--card:#221f1b;--soft2:#2b2722;--line:#3a352e;--ink:#ece7de;--muted:#a39b8e;--link:#8fb8f2}}
+html.skin-new body{font-family:var(--sans)}
+html.skin-new[data-fs=s] body{zoom:.92}
+html.skin-new[data-fs=l] body{zoom:1.1}
+
+html.skin-new:root{--bg:light-dark(#f6f1e7,#1a1815);--pan:light-dark(#fffdf8,#221f1b);--ink:light-dark(#2a2420,#ece7de);
+  --mute:light-dark(#776c5e,#a39b8e);--line:light-dark(#e6dccb,#3a352e);--in:light-dark(#faf6ee,#1e1b17);--acc:light-dark(#c2410c,#e8652a)}
+html.skin-new body{font-family:var(--sans)}
+html.skin-new .pt .bed,html.skin-new .idn .b,html.skin-new .lab input,html.skin-new .lab td,html.skin-new input.md,html.skin-new .pt .vs,html.skin-new .todoall .it b{font-family:var(--mono);font-variant-numeric:tabular-nums}
+html.skin-new .pt .bed{font-size:20px}
+html.skin-new .pt .hd,html.skin-new .pt .vs{font-size:12.5px}
+html.skin-new .lab input{font-size:14.5px}
+html.skin-new .side .sub,html.skin-new .pt .dx,html.skin-new .status,html.skin-new .demo,
+html.skin-new .sec h2 small,html.skin-new .fl,html.skin-new .rh,html.skin-new .note,html.skin-new .lp-h,html.skin-new .lp-st,html.skin-new .lab .emp td{font-size:14px}
+html.skin-new .rw .cl>span,html.skin-new .lab td:first-child small,html.skin-new .lab .ref{font-size:12.5px}
+html.skin-new .side .sub,html.skin-new .pt .dx,html.skin-new .pt .hd,html.skin-new .pt .vs,html.skin-new .status{opacity:1;color:var(--mute)}
+html.skin-new textarea{line-height:1.6}
+</style>
+<style>
+/* ── 2026-12 新增功能 ── */
+.srow.bk button{min-height:34px;font-size:14px}
+.bkinfo{margin:-2px 0 6px}.bkinfo.warn{color:var(--acc);opacity:1}
+.pt .vs .al{font-style:normal;color:var(--acc);font-weight:600}
+.alerts{margin:0 0 14px;padding:10px 14px;border:1px solid color-mix(in srgb,var(--acc) 45%,var(--line));border-left:4px solid var(--acc);border-radius:10px;background:color-mix(in srgb,var(--acc) 7%,var(--pan));display:flex;gap:12px;align-items:baseline}
+.alerts b{color:var(--acc);flex:none}.alerts ul{margin:0;padding-left:18px;font-size:15px}.alerts li{margin:2px 0}
+svg.spk{display:block;margin-top:3px;overflow:visible}svg.spk polyline{fill:none;stroke:var(--mute);stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round}
+svg.spk circle{fill:var(--ink)}svg.spk.H polyline,svg.spk.H circle{stroke:var(--hi);fill:var(--hi)}svg.spk.H polyline{fill:none}
+svg.spk.L polyline{stroke:var(--lo)}svg.spk.L circle{fill:var(--lo)}
+.trend{margin:0 0 14px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--in);overflow-x:auto}
+.trend .th{display:flex;gap:12px;align-items:baseline;margin-bottom:6px}.trend .th span{color:var(--mute);font-size:13px;font-family:var(--mono)}
+.trend table{border-collapse:collapse;font-size:14px}.trend th{text-align:left;font-weight:600;padding:3px 14px 3px 0;white-space:nowrap}
+.trend th small{color:var(--mute);font-weight:400;margin-left:4px;font-size:11.5px}
+.trend td{padding:3px 8px;text-align:right;font-family:var(--mono);min-width:44px}.trend td i{color:var(--mute);font-style:normal}
+.trend td.H{color:var(--hi);font-weight:600}.trend td.L{color:var(--lo);font-weight:600}
+.trend td.sp{padding-left:14px}.trend td.ar{color:var(--mute);text-align:center;min-width:20px}
+@media (max-width:600px){.trend{padding:8px}.trend td.sp,.trend th small{display:none}.trend td{min-width:0;padding:3px 4px;font-size:13px}.trend th{padding-right:6px;font-size:13px}.trend .th{flex-direction:column;gap:0}}
+svg.tb polyline{fill:none;stroke:var(--mute);stroke-width:1.5;stroke-linejoin:round}svg.tb circle{fill:var(--ink)}svg.tb circle.H{fill:var(--hi)}svg.tb circle.L{fill:var(--lo)}
+.lab input::placeholder{color:var(--mute);opacity:.8}
+</style>
+<!-- hub-2026-12 --><script src="../shared/hub.js" defer></script>
+<script>if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 </body></html>

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
-<head>
+<head><!-- unify-2026-12 --><script>(function(){try{var f=localStorage.getItem('medkb.fs');if(f)document.documentElement.setAttribute('data-fs',f)}catch(e){}})();</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0f6b5c">
@@ -1208,10 +1208,12 @@ function renderLists() {
 const values = {};
 function renderDetail(c) {
   const v = values[c.id] || (values[c.id] = {});
+  const fresh = !Object.keys(v).length;
   c.inputs.forEach(i => { if (!(i.id in v)) v[i.id] = i.type === 'chk' ? 0 : (i.def ?? (i.type === 'num' ? '' : i.options[0][0])); });
+  if (fresh) ptFill(c, v);
   const field = i => {
     if (i.type === 'num') return `<div class="field"><div class="flabel"><span>${i.label}</span>${i.opt ? '<small>選填</small>' : ''}</div>
-      <div class="numrow"><input inputmode="decimal" data-id="${i.id}" value="${esc(v[i.id])}" placeholder="—"><span class="u">${(typeof i.unit === 'function' ? i.unit(v) : i.unit) || ''}</span></div></div>`;
+      <div class="numrow"><input inputmode="decimal" data-id="${i.id}" value="${esc(v[i.id])}" placeholder="—">${unitHtml(i, v)}</div></div>`;
     if (i.type === 'sel') return `<div class="field"><div class="flabel"><span>${i.label}</span></div>
       <div class="seg">${i.options.map(([val, lab]) => `<button data-id="${i.id}" data-val="${val}" class="${String(v[i.id]) === val ? 'on' : ''}">${lab}</button>`).join('')}</div></div>`;
     if (i.type === 'list') return `<div class="field"><div class="flabel"><span>${i.label}</span></div>
@@ -1222,7 +1224,7 @@ function renderDetail(c) {
     <button class="back" id="back">‹ 所有公式</button>
     <div class="dhead"><div style="flex:1"><h2>${c.name}</h2><div class="e">${c.en}</div></div>
       <button class="star ${favs.includes(c.id) ? 'on' : ''}" id="fav">${favs.includes(c.id) ? '★' : '☆'}</button></div>
-    <div class="dgrid"><div class="card">${c.inputs.map(field).join('')}</div>
+    <div class="ptbar" id="ptbar"></div><div class="dgrid"><div class="card">${c.inputs.map(field).join('')}</div>
     <div class="card result" id="res"></div></div>
     <div class="card info">
       <h3>公式</h3><pre class="formula">${c.formula}</pre>
@@ -1256,7 +1258,7 @@ function renderDetail(c) {
 
 function update(c) {
   const raw = values[c.id], v = {};
-  c.inputs.forEach(i => { v[i.id] = i.type === 'num' ? n(raw[i.id]) : raw[i.id]; });
+  c.inputs.forEach(i => { v[i.id] = i.type === 'num' ? toConv(i, n(raw[i.id])) : raw[i.id]; });
   let r = null;
   try { r = c.compute(v); } catch (e) { r = null; }
   const box = document.getElementById('res');
@@ -1266,6 +1268,111 @@ function update(c) {
     ${r.rows.length ? `<div class="rows">${r.rows.map(([a, b]) => `<span>${a}</span><span class="rv">${b}</span>`).join('')}</div>` : ''}
     ${r.interp ? `<div class="interp lv-${r.lv}">${r.interp}</div>` : ''}`;
 }
+
+
+/* ===== 2026-12 新增：共用病人參數、單位切換、複製結果、最近使用 ===== */
+const lsj = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
+const lss = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
+// 單位：[傳統單位, SI 單位, SI = 傳統 × 係數, SI 小數位]
+const CONV = { cr: ['mg/dL', 'μmol/L', 88.4, 0], glu: ['mg/dL', 'mmol/L', 0.0555, 1], bun: ['mg/dL', 'mmol/L', 0.357, 1], ca: ['mg/dL', 'mmol/L', 0.2495, 2],
+  bil: ['mg/dL', 'μmol/L', 17.1, 0], alb: ['g/dL', 'g/L', 10, 0], p: ['mg/dL', 'mmol/L', 0.3229, 2], chol: ['mg/dL', 'mmol/L', 0.02586, 2], tg: ['mg/dL', 'mmol/L', 0.01129, 2] };
+function uKey(i) {
+  if (i.type !== 'num' || typeof i.unit !== 'string') return null;
+  const k = { scr: 'cr', cr: 'cr', pcr: 'cr', ucr: 'cr', glu: 'glu', bun: 'bun', pu: 'bun', uu: 'bun', ca: 'ca', bil: 'bil', alb: 'alb', cur: 'alb', p: 'p', tc: 'chol', hdl: 'chol' }[i.id]
+    || (i.id === 'tg' ? (/三酸/.test(i.label) ? 'tg' : /白蛋白/.test(i.label) ? 'alb' : null) : null);
+  return k && CONV[k][0] === i.unit ? k : null;
+}
+let UNITS = lsj('medcalc-units', {});
+const isSI = i => { const k = uKey(i); return k && UNITS[k] === 'si'; };
+function toConv(i, x) { if (x == null || !isSI(i)) return x; return x / CONV[uKey(i)][2]; }
+function unitHtml(i, v) {
+  const k = uKey(i), base = (typeof i.unit === 'function' ? i.unit(v) : i.unit) || '';
+  if (!k) return `<span class="u">${base}</span>`;
+  return `<button type="button" class="u ut" data-uk="${k}" title="切換單位">${isSI(i) ? CONV[k][1] : CONV[k][0]} <i>⇄</i></button>`;
+}
+// 共用病人參數：同一位病人的性別、年齡、體重、身高、Cre、電解質……輸入一次，其他公式自動帶入（12 小時內有效，存傳統單位）
+const PT_LABEL = { sex: '性別', age: '年齡', w: '體重', h: '身高', cr: 'Cre', na: 'Na', k: 'K', cl: 'Cl', hco3: 'HCO₃⁻', alb: 'Alb', glu: '血糖', ca: 'Ca', bil: 'Bil', bun: 'BUN', plt: 'Plt', inr: 'INR' };
+const PT_UNIT = { age: '歲', w: 'kg', h: 'cm', cr: 'mg/dL', na: '', k: '', cl: '', hco3: '', alb: 'g/dL', glu: 'mg/dL', ca: 'mg/dL', bil: 'mg/dL', bun: 'mg/dL', plt: 'K', inr: '' };
+function sKey(i) {
+  if (i.id === 'sex') return 'sex';
+  if (/目標|目前 Hb|輸注/.test(i.label)) return null;
+  const m = { age: 'age', w: 'w', h: 'h', scr: 'cr', cr: 'cr', pcr: 'cr', na: 'na', pna: 'na', k: 'k', cl: 'cl', hco3: 'hco3', alb: 'alb', glu: 'glu', ca: 'ca', bil: 'bil', bun: 'bun', pu: 'bun', plt: 'plt', inr: 'inr' }[i.id];
+  return m && (i.type === 'num' || i.type === 'sel') ? m : null;
+}
+let PT = (() => { const x = lsj('medcalc-pt', null); return x && Date.now() - x.t < 12 * 3600e3 ? x.v : {}; })();
+const ptSave = () => lss('medcalc-pt', { t: Date.now(), v: PT });
+function ptFill(c, v) {
+  c.inputs.forEach(i => { const k = sKey(i); if (!k || PT[k] == null || PT[k] === '') return;
+    if (i.type === 'sel') { if (i.options.some(o => o[0] === PT[k])) v[i.id] = PT[k]; return; }
+    const x = +PT[k]; v[i.id] = isSI(i) ? String(+(x * CONV[uKey(i)][2]).toFixed(CONV[uKey(i)][3])) : String(PT[k]); });
+}
+function ptBar() {
+  const el = document.getElementById('ptbar'); if (!el) return;
+  const ks = Object.keys(PT_LABEL).filter(k => PT[k] != null && PT[k] !== '');
+  el.innerHTML = ks.length ? `<span class="pl">病人參數</span>${ks.map(k => `<span class="pv">${PT_LABEL[k]} <b>${k === 'sex' ? (PT[k] === 'F' ? '女' : '男') : esc(PT[k])}</b>${PT_UNIT[k] ? ' ' + PT_UNIT[k] : ''}</span>`).join('')}
+    <span class="ph">其他公式會自動帶入</span><button type="button" id="ptClr">清除</button>` : '';
+  el.hidden = !ks.length;
+  const b = document.getElementById('ptClr'); if (b) b.onclick = () => { PT = {}; ptSave(); ptBar(); };
+}
+let CUR = null;
+app.addEventListener('input', e => {
+  const el = e.target; if (!CUR || !el.dataset || !el.dataset.id) return;
+  const i = CUR.inputs.find(x => x.id === el.dataset.id), k = i && sKey(i); if (!k || i.type !== 'num') return;
+  const x = n(el.value); PT[k] = x == null ? '' : +(+toConv(i, x)).toFixed(3); ptSave(); ptBar();
+});
+app.addEventListener('click', e => {
+  const b = e.target.closest('.seg button[data-id="sex"]'); if (b && CUR) { PT.sex = b.dataset.val; ptSave(); ptBar(); return; }
+  const u = e.target.closest('button.ut'); if (!u || !CUR) return;
+  const k = u.dataset.uk, v = values[CUR.id], toSI = UNITS[k] !== 'si';
+  CUR.inputs.forEach(i => { if (uKey(i) !== k) return; const x = n(v[i.id]); if (x == null) return;
+    v[i.id] = String(+(toSI ? x * CONV[k][2] : x / CONV[k][2]).toFixed(toSI ? CONV[k][3] : 2)); });
+  UNITS[k] = toSI ? 'si' : 'conv'; lss('medcalc-units', UNITS);
+  const y = window.scrollY; renderDetail(CUR); window.scrollTo(0, y);
+});
+// 複製結果：一行可以直接貼進病歷
+function resultText(c) {
+  const raw = values[c.id], v = {}; c.inputs.forEach(i => { v[i.id] = i.type === 'num' ? toConv(i, n(raw[i.id])) : raw[i.id]; });
+  let r = null; try { r = c.compute(v); } catch (e) { } if (!r) return '';
+  const strip = s => String(s).replace(/<[^>]+>/g, '');
+  const ins = c.inputs.map(i => {
+    const x = raw[i.id];
+    if (i.type === 'chk') return x ? strip(i.label) : '';
+    if (i.type === 'sel' || i.type === 'list') { const o = (i.options || []).find(o => String(o[0]) === String(x)); return o ? `${strip(i.label)} ${strip(o[1])}` : ''; }
+    if (x === '' || x == null) return '';
+    const u = uKey(i) ? (isSI(i) ? CONV[uKey(i)][1] : CONV[uKey(i)][0]) : ((typeof i.unit === 'function' ? i.unit(raw) : i.unit) || '');
+    return `${strip(i.label)} ${x}${u ? ' ' + u : ''}`;
+  }).filter(Boolean);
+  return `${strip(c.name)}：${strip(r.main[0])} ${strip(r.main[1])} ${strip(r.main[2] || '')}`.trim()
+    + (r.rows.length ? '；' + r.rows.map(([a, b]) => `${strip(a)} ${strip(b)}`).join('；') : '')
+    + (ins.length ? `（${ins.join('、')}）` : '');
+}
+const _update0 = update;
+update = function (c) {
+  _update0(c);
+  const box = document.getElementById('res'); if (!box || box.querySelector('.placeholder')) return;
+  box.insertAdjacentHTML('beforeend', '<button type="button" class="copyres" id="copyres">複製結果</button>');
+  document.getElementById('copyres').onclick = e => { const t = resultText(c), b = e.target;
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { b.textContent = '已複製 ✓'; setTimeout(() => b.textContent = '複製結果', 1600); },
+      () => { window.prompt('複製下面這行：', t); }); };
+};
+// 最近使用（首頁最上面）
+let RECENT = lsj('medcalc-recent', []);
+const _renderDetail0 = renderDetail;
+renderDetail = function (c) {
+  CUR = c; _renderDetail0(c); ptBar();
+  RECENT = [c.id, ...RECENT.filter(x => x !== c.id)].slice(0, 6); lss('medcalc-recent', RECENT);
+};
+const _renderLists0 = renderLists;
+renderLists = function () {
+  CUR = null; _renderLists0();
+  if (filterCat !== '全部' || query.trim() || !RECENT.length) return;
+  const items = RECENT.map(id => CALCS.find(c => c.id === id)).filter(Boolean); if (!items.length) return;
+  const box = document.getElementById('lists');
+  box.insertAdjacentHTML('afterbegin', `<div class="group-title recent">最近使用</div><div class="list">${items.map(i => `
+      <a class="item" href="#${i.id}"><div class="t"><div class="n">${i.name}</div><div class="e">${i.en}</div></div>
+        <button class="star ${favs.includes(i.id) ? 'on' : ''}" data-fav2="${i.id}" aria-label="加入常用">${favs.includes(i.id) ? '★' : '☆'}</button></a>`).join('')}</div>`);
+  box.querySelectorAll('[data-fav2]').forEach(b => b.onclick = e => { e.preventDefault(); e.stopPropagation(); toggleFav(b.dataset.fav2); renderLists(); });
+};
 
 // ---------- router ----------
 function route() {
@@ -1279,5 +1386,37 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }
 </script>
+<!-- unify-2026-12 --><style>
+/* ===== 外觀統一（2026-12）：只在新版生效，切回舊版整段失效 ===== */
+html.skin-new:root{--bg:#f6f1e7;--card:#fffdf8;--soft2:#f1ebe0;--line:#e6dccb;--ink:#2a2420;--muted:#776c5e;--link:#1f5fbf;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;--sans:"Noto Sans TC","PingFang TC",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){html.skin-new:root{--bg:#1a1815;--card:#221f1b;--soft2:#2b2722;--line:#3a352e;--ink:#ece7de;--muted:#a39b8e;--link:#8fb8f2}}
+html.skin-new body{font-family:var(--sans)}
+html.skin-new[data-fs=s] body{zoom:.92}
+html.skin-new[data-fs=l] body{zoom:1.1}
+
+html.skin-new:root{--accent:#0f6b5c;--accent-soft:#e1efeb}
+@media (prefers-color-scheme:dark){html.skin-new:root{--accent:#5fbfae;--accent-soft:#183430}}
+html.skin-new body{line-height:1.55}
+html.skin-new .item .e,html.skin-new .chk .p,html.skin-new .abx-sp,html.skin-new .ref,html.skin-new .abx-note{font-size:13.5px}
+html.skin-new .tbl{font-size:13.5px}
+html.skin-new .tiers{font-size:14px}
+html.skin-new .tiers div span:first-child{font-size:13px}
+html.skin-new .disclaimer,html.skin-new .abx-c{font-size:12.5px}
+html.skin-new .rows,html.skin-new .interp,html.skin-new .note{font-size:14.5px;line-height:1.6}
+html.skin-new .rows .rv,html.skin-new .res-main .v{font-variant-numeric:tabular-nums}
+</style>
+<style>
+/* ── 2026-12 新增功能 ── */
+.ptbar{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:0 0 12px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:14px}
+.ptbar .pl{font-weight:700;color:var(--accent)}.ptbar .pv{background:var(--soft2,var(--bg));border-radius:999px;padding:1px 10px}
+.ptbar .pv b{font-family:"JetBrains Mono",monospace;font-weight:500}.ptbar .ph{color:var(--muted);font-size:13px;flex:1}
+.ptbar button{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--bg);color:var(--muted);border-radius:8px;padding:3px 10px;cursor:pointer}
+button.ut{font:inherit;font-size:14px;color:var(--muted);background:none;border:1px dashed var(--line);border-radius:8px;padding:4px 8px;cursor:pointer;min-width:64px;white-space:nowrap}
+button.ut i{font-style:normal;color:var(--accent)}button.ut:hover{border-color:var(--accent);color:var(--accent)}
+.copyres{margin-top:12px;width:100%;font:inherit;font-size:14px;border:1px solid var(--accent);color:var(--accent);background:var(--accent-soft);border-radius:10px;padding:8px;cursor:pointer}
+.group-title.recent{color:var(--accent)}
+</style>
+<!-- hub-2026-12 --><script src="../shared/hub.js" defer></script>
 </body>
 </html>
