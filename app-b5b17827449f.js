@@ -5744,3 +5744,70 @@ document.addEventListener('click', ev => {
   ev.preventDefault();
   window.open(img.src, '_blank', 'noopener');
 });
+
+
+/* ===== 總覽改版（2026-12）：依系統分組、卡片壓扁 ===== */
+const OV_GROUPS = [
+  ['入門', ['症狀學']],
+  ['內科各系統', ['心臟內科', '胸腔內科', '腎臟內科', '消化內科', '內分泌', '血液科', '腫瘤科', '風濕免疫', '神經科']],
+  ['感染', ['細菌學', '病毒學', '真菌感染', '感染科（細菌）', '感染科（病毒）', '感染科（真菌）']],
+  ['其他', ['家庭醫學', '精神科']],
+];
+// 感染三科原本都是同一個 🦠，分不出來；自訂圖片的不動
+const OV_ICON = { '細菌學': '🧫', '感染科（細菌）': '🧫', '真菌感染': '🍄', '感染科（真菌）': '🍄' };
+function ovCard(p) {
+  const nm = String(p.name).trim();
+  const icon = OV_ICON[nm] && !String(p.icon || '').startsWith('img:') ? OV_ICON[nm] : pageIconHtml(p, 26);
+  const en = pageEnName(p.name);
+  return `<div class="page-card ov2" data-page="${p.id}" style="--pc:${esc(p.color)}">
+    <span class="pc-emoji">${icon}</span>
+    <span class="pc-name">${esc(p.name)}${en ? `<small class="pc-en">${en}</small>` : ''}</span>
+    <span class="pc-n"><b>${p.topic_count}</b>${p.conflict_count ? `<i title="文獻矛盾">矛盾 ${p.conflict_count}</i>` : ''}</span>
+    <button class="pc-edit" data-edit="${p.id}">編輯</button></div>`;
+}
+renderPageGrid = function () {
+  const pages = state.pages || [], used = new Set();
+  const groups = OV_GROUPS.map(([g, names]) => {
+    const ps = pages.filter(p => names.includes(String(p.name).trim()));
+    ps.forEach(p => used.add(p.id)); return [g, ps];
+  });
+  const rest = pages.filter(p => !used.has(p.id));
+  if (rest.length) { const o = groups.find(g => g[0] === '其他'); o[1] = o[1].concat(rest); }
+  const byId = new Map(pages.map(p => [p.id, p]));
+  const total = pages.reduce((a, p) => a + (+p.topic_count || 0), 0);
+  $('#pageGrid').classList.add('ov2-grid');
+  $('#pageGrid').innerHTML =
+    groups.filter(g => g[1].length).map(([g, ps]) => `<section class="ov2-sec"><h3>${g}<small>${ps.length} 科 · ${ps.reduce((a, p) => a + (+p.topic_count || 0), 0)} 個主題</small></h3>
+      <div class="ov2-cards">${ps.map(ovCard).join('')}</div></section>`).join('')
+    + `<div class="ov2-foot"><span>共 ${pages.length} 科、${total} 個疾病主題</span><span class="page-card add" id="pageAdd"><span class="plus">＋</span>新增子頁</span></div>`;
+  $$('#pageGrid [data-page]').forEach(el => el.onclick = ev => { if (ev.target.dataset.edit) return; openPage(+el.dataset.page); });
+  $$('#pageGrid [data-edit]').forEach(b => b.onclick = ev => { ev.stopPropagation(); openPageModal(+b.dataset.edit); });
+  $('#pageAdd').onclick = () => openPageModal(null);
+  if (state.isAdmin) bindPageReorder();
+};
+(function () {
+  const st = document.createElement('style');
+  st.textContent = `
+#pageGrid.ov2-grid{display:block;max-width:1100px;margin:0 auto;padding:0 4px 40px}
+.ov2-sec{margin:0 0 22px}
+.ov2-sec h3{display:flex;align-items:baseline;gap:10px;font-size:15px;font-weight:700;color:var(--muted);letter-spacing:.06em;margin:0 0 10px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+.ov2-sec h3 small{font-size:12px;font-weight:400;letter-spacing:0}
+.ov2-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+#pageGrid .page-card.ov2{display:flex;align-items:center;gap:10px;padding:12px 14px;border-top:1px solid var(--border);border-left:4px solid var(--pc,#1f6feb);border-radius:10px;min-height:0}
+#pageGrid .page-card.ov2 .pc-emoji{font-size:24px;line-height:1;flex:none;width:30px;text-align:center}
+#pageGrid .page-card.ov2 .pc-emoji img{width:26px!important;height:26px!important}
+#pageGrid .page-card.ov2 .pc-name{flex:1;min-width:0;text-align:left;align-items:flex-start;font-size:18px;font-weight:800;display:flex;flex-direction:column;line-height:1.25;white-space:normal}
+#pageGrid .page-card.ov2 .pc-en{font-size:12px;font-weight:600;color:var(--pc);margin:0;letter-spacing:.01em}
+#pageGrid .page-card.ov2 .pc-n{flex:none;text-align:right;line-height:1.1}
+#pageGrid .page-card.ov2 .pc-n b{display:block;font-size:20px;font-weight:700}
+#pageGrid .page-card.ov2 .pc-n b::after{content:"主題";display:block;font-size:11px;font-weight:400;color:var(--muted)}
+#pageGrid .page-card.ov2 .pc-n i{font-style:normal;font-size:11px;color:var(--warn)}
+#pageGrid .page-card.ov2 .pc-edit{position:absolute;top:4px;right:6px}
+.ov2-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--muted);font-size:13px;margin-top:4px}
+#pageGrid .ov2-foot .page-card.add{min-height:0;flex-direction:row;padding:6px 14px;border-radius:999px;font-size:13px}
+#pageGrid .ov2-foot .page-card.add .plus{font-size:16px}
+@media (max-width:700px){.ov2-cards{grid-template-columns:1fr 1fr;gap:8px}#pageGrid .page-card.ov2{padding:10px;gap:7px}
+  #pageGrid .page-card.ov2 .pc-name{font-size:15.5px}#pageGrid .page-card.ov2 .pc-en{font-size:10.5px}#pageGrid .page-card.ov2 .pc-emoji{font-size:20px;width:22px}
+  #pageGrid .page-card.ov2 .pc-n b{font-size:17px}}`;
+  document.head.appendChild(st);
+})();
