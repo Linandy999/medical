@@ -531,9 +531,9 @@ let PMAP = null;
 const psgCache = new Map();
 async function loadPsg(name) {
   try {
-    if (!PMAP) PMAP = await fetch('p/_map.json?v=82819423f246').then(r => r.json());
+    if (!PMAP) PMAP = await fetch('p/_map.json?v=948769c5e80f').then(r => r.json());
     const k = PMAP[name]; if (!k) return {};
-    if (!psgCache.has(k)) psgCache.set(k, fetch('p/' + k + '.json?v=82819423f246').then(r => r.json()).catch(() => ({})));
+    if (!psgCache.has(k)) psgCache.set(k, fetch('p/' + k + '.json?v=948769c5e80f').then(r => r.json()).catch(() => ({})));
     return await psgCache.get(k);
   } catch (e) { return {}; }
 }
@@ -611,7 +611,7 @@ function doseTables(members) {
 // 點出處：就地展開整則條目（依主題載入 e/t<主題>.json），再點一次收起
 const entryCache = new Map();
 function loadEntries(tid) {
-  if (!entryCache.has(tid)) entryCache.set(tid, fetch('e/t' + tid + '.json?v=82819423f246').then(r => {
+  if (!entryCache.has(tid)) entryCache.set(tid, fetch('e/t' + tid + '.json?v=948769c5e80f').then(r => {
     if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).catch(e => { entryCache.delete(tid); throw e; }));
   return entryCache.get(tid);
 }
@@ -791,5 +791,108 @@ html.skin-new .ex mark,html.skin-new .md mark{background:color-mix(in srgb,#ffe0
 </style>
 <!-- hub-2026-12 --><script src="../shared/hub.js" defer></script>
 <script>if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
+<!-- GIST2026 -->
+<script>
+(function () {
+  const GHAS = new Set(["abciximab", "acetazolamide", "adenosine", "alteplase", "amikacin", "amiloride", "amiodarone", "amlodipine", "amoxicillin-clavulanate", "amoxicillin", "ampicillin-sulbactam", "ampicillin", "apixaban", "argatroban", "aspirin", "atenolol", "atorvastatin", "azithromycin", "aztreonam", "bacitracin", "bedaquiline", "bempedoic acid", "benzathine penicillin", "bivalirudin", "bosentan", "candesartan", "cangrelor", "captopril", "carvedilol", "cefadroxil", "cefazolin", "cefepime", "cefiderocol", "cefixime", "cefotaxime", "cefotetan", "cefoxitin", "cefpodoxime", "ceftaroline", "ceftazidime-avibactam", "ceftazidime", "ceftolozane-tazobactam", "ceftriaxone", "cefuroxime", "cephalexin", "cephalosporin", "chloramphenicol", "chlorthalidone", "cholestyramine", "ciprofloxacin", "clarithromycin", "clindamycin", "clofazimine", "clonidine", "clopidogrel", "colesevelam", "colistin", "cycloserine", "dabigatran", "dalbavancin", "dapsone", "daptomycin", "delafloxacin", "delamanid", "dicloxacillin", "digoxin", "diltiazem", "dipyridamole", "disopyramide", "dobutamine", "dofetilide", "dopamine", "doripenem", "doxazosin", "doxycycline", "dronedarone", "droxidopa", "edoxaban", "enoxaparin", "epinephrine", "eplerenone", "epoprostenol", "eptifibatide", "eravacycline", "ertapenem", "erythromycin", "esmolol", "ethambutol", "ethionamide", "evinacumab", "ezetimibe", "fenofibrate", "fibrate", "fidaxomicin", "flecainide", "flucloxacillin", "fondaparinux", "fosfomycin", "furosemide", "fusidic acid", "gemfibrozil", "gemifloxacin", "gentamicin", "heparin", "hydralazine", "hydrochlorothiazide", "ibutilide", "imipenem-cilastatin", "imipenem", "insulin", "isoniazid", "isoproterenol", "ivabradine", "kanamycin", "labetalol", "lefamulin", "levofloxacin", "lidocaine", "linezolid", "lomitapide", "losartan", "lovastatin", "mannitol", "meropenem-vaborbactam", "meropenem", "metformin", "methenamine", "methicillin", "methyldopa", "metoprolol", "metronidazole", "mexiletine", "midodrine", "minocycline", "minoxidil", "mipomersen", "moxifloxacin", "mupirocin", "nafcillin", "nalidixic acid", "neomycin", "niacin", "nicardipine", "nifedipine", "nitrofurantoin", "nitroglycerin", "nitroprusside", "norepinephrine", "norfloxacin", "ofloxacin", "omadacycline", "oritavancin", "oxacillin", "penicillin g", "penicillin v", "penicillin", "phenylephrine", "pindolol", "piperacillin-tazobactam", "piperacillin", "pivmecillinam", "plazomicin", "polymyxin b", "polymyxin", "prasugrel", "prazosin", "prednisone", "procainamide", "procaine penicillin", "propafenone", "propranolol", "pyrazinamide", "quinupristin-dalfopristin", "quinupristin", "ranolazine", "rifabutin", "rifampin", "rifamycin", "rifapentine", "rifaximin", "riociguat", "rivaroxaban", "rosuvastatin", "sildenafil", "simvastatin", "somatostatin", "sotalol", "spectinomycin", "spironolactone", "statin", "streptokinase", "streptomycin", "sulfadiazine", "sulfamethoxazole", "tadalafil", "tedizolid", "telavancin", "telithromycin", "tenecteplase", "terazosin", "tetracycline", "thiazide", "ticagrelor", "ticarcillin", "tigecycline", "timolol", "tinidazole", "tirofiban", "tobramycin", "tolvaptan", "triamterene", "trimethoprim-sulfamethoxazole", "trimethoprim", "unfractionated heparin", "urokinase", "vancomycin", "vardenafil", "vasopressin", "verapamil", "warfarin"]), gcache = new Map();
+  async function load1(name) {
+    if (!GHAS.has(name)) return null;
+    if (!PMAP) PMAP = await fetch('p/_map.json?v=948769c5e80f').then(r => r.json());
+    const k = PMAP[name]; if (!k) return null;
+    if (!gcache.has(k)) gcache.set(k, fetch('g/' + k + '.json?v=948769c5e80f').then(r => r.json()).catch(() => null));
+    return gcache.get(k);
+  }
+  const COLS = [['use', '主要用途'], ['dose', '劑量要點'], ['adr', '副作用・禁忌・交互作用'], ['mon', '要監測'], ['spec', '特殊族群']];
+  const e2 = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function jump(eid) {
+    const el = document.querySelector(`#view .ref[data-eid="${eid}"]`); if (!el) return;
+    const vv = document.getElementById('view'); if (vv.classList.contains('g-norefs')) { const b = vv.querySelector('.grefbtn'); if (b) b.click(); }
+    el.hidden = false; const g = el.closest('.grp'); if (g) g.hidden = false;
+    el.classList.add('gopen'); el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+  }
+  async function decorate(name) {
+    const g = await load1(name); if (!g || !g.card) return;
+    if (!cur || cur[0] !== 'd' || cur[1] !== name) return;
+    const v = document.getElementById('view');
+    if (v.querySelector('.gcard') || !v.querySelector('h2.dn')) return;
+    const cols = COLS.filter(([k]) => (g.card[k] || []).length);
+    const card = document.createElement('section'); card.className = 'gcard';
+    card.innerHTML = `<div class="gch">重點卡</div>` + cols.map(([k, t]) =>
+      `<div class="gcol g-${k}"><h4>${t}</h4><ul>${g.card[k].map(it => `<li>${e2(it.t)} ${`<span class="gjs">${(it.e || []).map((e, i) => `<a href="#" class="gj" data-gj="${e}" title="跳到出處">${i + 1}</a>`).join('')}</span>`}</li>`).join('')}</ul></div>`).join('');
+    const anchor = v.querySelector('.dosebox') || v.querySelector('.clsline');
+    anchor.after(card);
+    card.querySelectorAll('[data-gj]').forEach(a => a.onclick = ev => { ev.preventDefault(); jump(a.dataset.gj); });
+    let side = 0;
+    v.querySelectorAll('.ref').forEach(el => {
+      const s = g.one[el.dataset.eid]; if (!s) return;
+      const by = /^順帶提到[:：]/.test(s);
+      if (by) { el.classList.add('gby'); side++; }
+      const d = document.createElement('div'); d.className = 'gist';
+      d.innerHTML = `<span>${e2(s.replace(/^順帶提到[:：]\s*/, ''))}</span><button type="button" class="gtg">展開段落</button>`;
+      if (by) d.insertAdjacentHTML('afterbegin', '<em>順帶提到</em>');
+      el.querySelector('.rhead').after(d); el.classList.add('gfold');
+      d.onclick = ev => { if (ev.target.closest('a')) return; el.classList.toggle('gopen'); d.querySelector('.gtg').textContent = el.classList.contains('gopen') ? '收起段落' : '展開段落'; };
+    });
+    // 出處整區可收起（記在這台裝置）
+    const fb0 = v.querySelector('.fbar');
+    if (fb0) {
+      const hd = document.createElement('div'); hd.className = 'grefhd';
+      hd.innerHTML = `<b>出處</b><span>${v.querySelectorAll('.ref').length} 則</span><button type="button" class="grefbtn"></button>`;
+      fb0.before(hd);
+      const setR = h => { v.classList.toggle('g-norefs', h); hd.querySelector('button').textContent = h ? '顯示出處 ▾' : '隱藏出處 ▴'; try { localStorage.setItem('drugs.refsShown', h ? '' : '1'); } catch (e) { } };
+      let h0 = true; try { h0 = !localStorage.getItem('drugs.refsShown'); } catch (e) { }
+      setR(h0);
+      hd.querySelector('button').onclick = () => setR(!v.classList.contains('g-norefs'));
+    }
+    const fb = v.querySelector('.fbar');
+    if (fb) fb.insertAdjacentHTML('beforeend', `<span class="gall"><button type="button" data-ga="1">全部展開</button><button type="button" data-ga="0">全部收起</button>${side ? `<label><input type="checkbox" id="gHideBy"> 隱藏順帶提到（${side}）</label>` : ''}</span>`);
+    v.querySelectorAll('[data-ga]').forEach(b => b.onclick = () => v.querySelectorAll('.ref.gfold').forEach(el => { el.classList.toggle('gopen', b.dataset.ga === '1'); const t = el.querySelector('.gtg'); if (t) t.textContent = b.dataset.ga === '1' ? '收起段落' : '展開段落'; }));
+    const hb = v.querySelector('#gHideBy'); if (hb) hb.onchange = () => v.classList.toggle('g-hideby', hb.checked);
+  }
+  const clr = () => document.getElementById('view').classList.remove('g-norefs', 'g-hideby');
+  const _cls = showClass, _home = home;
+  showClass = function () { clr(); return _cls.apply(this, arguments); };
+  home = function () { clr(); return _home.apply(this, arguments); };
+  const _show = showDrug;
+  showDrug = function (name) { const vw = document.getElementById('view'); vw.classList.remove('g-norefs', 'g-hideby'); const r = _show.apply(this, arguments); decorate(name); return r; };
+  if (D && cur && cur[0] === 'd') decorate(cur[1]);
+})();
+</script>
+<style>
+.gcard{position:relative;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px 16px;margin:16px 0 12px;padding:16px 18px 14px 20px;
+  border:2px solid var(--accent);border-radius:14px;background:color-mix(in srgb,var(--accent) 6%,var(--card));box-shadow:0 4px 16px color-mix(in srgb,var(--accent) 14%,transparent)}
+.gcard::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:5px;border-radius:0 4px 4px 0;background:var(--accent)}
+.gch{grid-column:1/-1;font-weight:800;font-size:17px;display:flex;align-items:center;gap:10px;color:var(--accent)}
+.gch::before{content:"★";display:inline-grid;place-items:center;width:24px;height:24px;border-radius:7px;background:var(--accent);color:#fff;font-size:13px}
+.gch{flex-wrap:wrap;white-space:nowrap}.gch small{font-weight:400;font-size:12.5px;color:var(--muted);white-space:normal;flex:1 1 200px}
+.gcol{background:var(--card);border-radius:9px;padding:8px 11px 6px;border:1px solid color-mix(in srgb,var(--accent) 18%,var(--line))}
+.gcol h4{margin:0 0 4px;font-size:13px;letter-spacing:.04em;color:var(--accent)}
+.gcol.g-adr h4{color:#b4402f}.gcol.g-mon h4{color:#9a6a10}.gcol.g-spec h4{color:#5b5fa8}
+.gcol ul{margin:0;padding-left:1.15em}
+.gcol li{font-size:14.5px;line-height:1.65;margin:2px 0}
+.gjs{white-space:nowrap}.gj{display:inline-block;min-width:15px;height:15px;line-height:15px;margin-left:2px;text-align:center;vertical-align:2px;font-size:10.5px;border-radius:8px;background:var(--row);color:var(--muted);text-decoration:none}
+.gj:hover{color:var(--accent)}
+.ref .gist{display:flex;align-items:baseline;gap:10px;margin-top:3px;font-size:15px;line-height:1.65;cursor:pointer}
+.ref .gist span{flex:1}
+.ref .gist em{flex:none;font-style:normal;font-size:11.5px;color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:0 5px}
+.ref .gtg{flex:none;font:inherit;font-size:12px;color:var(--muted);background:none;border:0;cursor:pointer;padding:0}
+.ref .gtg:hover{color:var(--accent)}
+.ref.gfold:not(.gopen) .ex{display:none}
+.ref.gopen .ex{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)}
+.ref.gby .gist span{color:var(--muted)}
+#view.g-hideby .ref.gby{display:none}
+.grefhd{display:flex;align-items:baseline;gap:8px;margin:18px 0 0;padding-top:12px;border-top:1px solid var(--line)}
+.grefhd b{font-size:17px}.grefhd span{color:var(--muted);font-size:13px}
+.grefbtn{margin-left:auto;font:inherit;font-size:13px;border:1px solid var(--line);border-radius:7px;background:var(--card);color:var(--muted);padding:2px 10px;cursor:pointer}
+.grefbtn:hover{color:var(--accent);border-color:var(--accent)}
+#view.g-norefs .fbar,#view.g-norefs .grp{display:none!important}
+.ref.flash{animation:gfl 1.6s}
+@keyframes gfl{0%,40%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:none}}
+.gall{display:flex;gap:8px;align-items:center;font-size:13px}
+.gall button{font:inherit;font-size:12.5px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--muted);padding:1px 8px;cursor:pointer}
+.gall label{color:var(--muted);white-space:nowrap}
+@media (max-width:700px){.gcard{grid-template-columns:1fr;padding:12px}.gcol li{font-size:14px}}
+</style>
 </body>
 </html>
