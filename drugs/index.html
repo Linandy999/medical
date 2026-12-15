@@ -685,11 +685,8 @@ function showDrug(name) {
   const d = D.drugs.find(x => x.name === name);
   if (!d) return home();
   const key = d.cls || '_none', c = D.classes.find(x => x.key === key);
-  const sib = (byCls.get(key) || []).filter(x => x.name !== name);
   const nDose = d.refs.filter(r => r.doses && r.doses.length).length, hasDose = nDose > 0;
   $('#view').innerHTML = `<h2 class="dn" style="--gc:${gc(c ? c.group : '其他')}">${esc(cap(d.name))}</h2>
-    <div class="clsline">類別：<a href="#c=${encodeURIComponent(key)}" data-go-cls="${key}">${esc(c ? c.name : '其他')}</a> · 出現在 ${d.n_topics} 個主題
-      ${sib.length ? `<br>同類：${sib.slice(0, 20).map(x => `<a href="#d=${encodeURIComponent(x.name)}" data-go-drug="${esc(x.name)}">${esc(cap(x.name))}</a>`).join('、')}${sib.length > 20 ? '…' : ''}` : ''}</div>
     ${hasDose ? `<details class="dosebox"${nDose <= doseOpenMax() ? ' open' : ''}><summary>劑量一覽<small>（${nDose} 筆${nDose > doseOpenMax() ? '，點開看' : ''}）</small></summary>${doseTables([d]).replace(/<caption>用藥總表<\/caption>/g, '')}</details>` : ''}
     ${drugTools(d)}
     ${refsHtml(d)}`;
@@ -820,7 +817,7 @@ html.skin-new .ex mark,html.skin-new .md mark{background:color-mix(in srgb,#ffe0
     const card = document.createElement('section'); card.className = 'gcard';
     card.innerHTML = `<div class="gch">重點卡</div>` + cols.map(([k, t]) =>
       `<div class="gcol g-${k}"><h4>${t}</h4><ul>${g.card[k].map(it => `<li>${e2(it.t)} ${`<span class="gjs">${(it.e || []).map((e, i) => `<a href="#" class="gj" data-gj="${e}" title="跳到出處">${i + 1}</a>`).join('')}</span>`}</li>`).join('')}</ul></div>`).join('');
-    const anchor = v.querySelector('.dosebox') || v.querySelector('.clsline');
+    const anchor = v.querySelector('.dosebox') || v.querySelector('h2.dn');
     anchor.after(card);
     card.querySelectorAll('[data-gj]').forEach(a => a.onclick = ev => { ev.preventDefault(); jump(a.dataset.gj); });
     let side = 0;
