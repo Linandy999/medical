@@ -44,7 +44,7 @@ header h1{font-size:clamp(24px,3.2vw,32px);font-weight:700;margin-bottom:12px}
 </style>
 <header>
   <div class="wrap">
-    <div class="ttl"><h1>臨床<b>處置模擬</b><small style="font-size:15px;font-weight:600;color:var(--mute);margin-left:10px">離線題庫</small></h1><a class="ai" href="https://claude.ai/artifact/DY4s3GKgn6JGCyeSBtQSFR" target="_blank" rel="noopener">回 AI 出題版 ↗</a></div>
+    <div class="ttl"><h1>臨床<b>處置模擬</b><small style="font-size:15px;font-weight:600;color:var(--mute);margin-left:10px">離線題庫</small></h1><a class="ai" id="aiLink" href="https://claude.ai/artifact/DY4s3GKgn6JGCyeSBtQSFR" target="_blank" rel="noopener">AI 出題版（claude.ai）↗</a></div>
     <div class="bar">
       <div class="chips" id="chips"></div>
       <select id="pick" aria-label="選題"></select>
@@ -765,6 +765,12 @@ const last=LS.get('csimo.last',null);
 load(last&&CASES.some(c=>c.id===last&&(sp==='全部'||c.sp===sp))?last:pool()[0].id);
 }
 
+</script>
+<script>
+/* Mac 上的知識庫（管理員）有本機 AI：沒有 ?offline 就直接換成 AI 出題版；有的話把右上連結改成回 AI 版 */
+fetch('/api/access').then(r=>r.ok?r.json():null).then(a=>{if(!a||!a.is_admin)return;
+  if(!/[?&]offline/.test(location.search)){location.replace('ai.html');return}
+  const l=document.getElementById('aiLink');if(l){l.href='ai.html';l.removeAttribute('target');l.textContent='回 AI 出題版'}}).catch(()=>{});
 </script>
 <!-- hub-2026-12 --><script src="../shared/hub.js" defer></script>
 </body>
