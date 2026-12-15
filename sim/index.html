@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>臨床處置模擬</title>
+<meta name="claude:search" content="離線版臨床處置練習：內建心臟、胸腔、消化、腎臟共 20 題病例，使用者開立藥物、輸液、輸血、飲食、檢驗、影像、護理與會診醫囑後，網頁自動與標準答案比對、評分並標出遺漏與危險醫囑。介面像醫院醫囑單，不需網路或 AI。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#f6f1e7">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f1e7,#1a1815);--paper:light-dark(#fffdf8,#221f1b);--soft:light-dark(#f1ebe0,#2b2722);--ink:light-dark(#2a2420,#ece7de);--mute:light-dark(#857a6c,#a39b8e);--line:light-dark(#e6dccb,#3a352e);--blue:light-dark(#2563eb,#7aa2ff);--blue-bg:light-dark(#e6ecfb,#1d2740);--acc:light-dark(#c2410c,#f08a5d);--red:light-dark(#b4402f,#ff7b6b);--red-bg:light-dark(#f8e6e1,#3a1f1b);--ok:light-dark(#2f7d4f,#7ccf9b);--ok-bg:light-dark(#e6f2ea,#1b3024);--warn:light-dark(#9a5b00,#f2b54b);--warn-bg:light-dark(#fbf0da,#332712);--head:light-dark(#2a2420,#0b0e10)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Geist","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.2;margin:0;letter-spacing:.01em}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--paper);padding:0 16px;font-weight:500}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}button.blue{background:var(--blue);border-color:var(--blue);color:#fff}
+button:disabled{opacity:.5;cursor:not-allowed}
+input,select{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:9px 10px;min-height:44px;width:100%}
+.wrap{max-width:1300px;margin:0 auto;padding:0 16px}
+.muted{color:var(--mute)}.small{font-size:13px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--bg);color:var(--ink);padding:22px 0 16px;border-bottom:1px solid var(--line)}
+header h1 b{color:var(--acc)}
+.ttl{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}.ttl h1{margin:0!important}
+.ai{font-size:14px;font-weight:600;color:var(--acc);text-decoration:none;padding:8px 14px;border:1px solid var(--line);border-radius:999px;background:var(--paper)}.ai:hover{border-color:var(--acc)}
+header h1{font-size:clamp(24px,3.2vw,32px);font-weight:700;margin-bottom:12px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{background:var(--paper);border-color:var(--line);color:var(--ink);min-height:40px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.bar select{background:var(--paper);border-color:var(--line);color:var(--ink);width:auto;flex:1;min-width:220px}
+.prog{color:var(--mute);font-size:13px;margin-top:10px}
+.prog i{display:block;height:6px;background:var(--line);border-radius:3px;margin-top:6px;overflow:hidden}
+.prog i b{display:block;height:100%;background:var(--acc)}
+</style>
+<header>
+  <div class="wrap">
+    <div class="ttl"><h1>臨床<b>處置模擬</b></h1><a class="ai" href="https://claude.ai/artifact/DY4s3GKgn6JGCyeSBtQSFR" target="_blank" rel="noopener">AI 出題版 ↗</a></div>
+    <div class="bar">
+      <div class="chips" id="chips"></div>
+      <select id="pick" aria-label="選題"></select>
+      <button class="pri" id="b-rand">隨機一題</button>
+    </div>
+    <div class="prog" id="prog"></div>
+  </div>
+</header>
+
+<style>
+main{padding:18px 0 40px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:18px;align-items:start}
+@media(max-width:960px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:20px}
+.card h2{font-size:20px;font-weight:700;margin-bottom:14px;display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+.chart{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+@media(max-width:960px){.chart{position:static;max-height:none}}
+.pt{display:flex;flex-wrap:wrap;gap:4px 18px;font-weight:500;font-size:15px;padding:10px 14px;background:var(--soft);border-radius:10px;margin-bottom:12px}
+.pt .al{color:var(--red)}
+.sec{margin:14px 0 6px;padding-top:12px;border-top:1px solid var(--line);font-size:13px;font-weight:600;color:var(--acc)}
+.pt+.sec{border-top:0;padding-top:0}
+.chart p,.chart ul{margin:0 0 4px}.chart ul{padding-left:18px}.chart li{margin:2px 0;line-height:1.5}
+.vs{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px}
+.vs div{border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-weight:600;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}.vs b{display:block;font-size:12px;color:var(--mute);font-weight:500}
+table{border-collapse:collapse;width:100%;font-size:14px}
+td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left;vertical-align:top}
+.H{color:var(--red);font-weight:700}.L{color:var(--blue);font-weight:700}
+.task{background:var(--red-bg);border-radius:8px;padding:10px 12px;margin-top:12px;font-weight:500}
+.tag{font-size:13px;font-weight:700;color:#fff;background:var(--ink);border-radius:6px;padding:2px 8px}
+</style>
+<main class="wrap">
+<div class="grid">
+  <section class="card chart" id="chart" aria-label="病歷"></section>
+
+<style>
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:10px}
+.tabs button{flex:none;min-height:40px;padding:0 12px;font-size:15px}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.form{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;align-items:end}
+.form label{font-size:13px;color:var(--mute);display:block;margin-bottom:3px}
+.form .wide{grid-column:1/-1}.form .act{display:flex;gap:8px}
+.quick{display:flex;gap:8px;margin-top:10px}.quick input{flex:1}
+.sheet{margin-top:16px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.sheet .hd{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:var(--soft);font-weight:700;font-size:14px;gap:8px}
+.ord{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 12px;border-top:1px solid var(--line)}
+.ord .c{font-size:12px;font-weight:700;color:#fff;background:var(--blue);border-radius:6px;padding:2px 7px;white-space:nowrap}
+.ord .t{font-size:15px;overflow-wrap:anywhere}
+.ord .k{display:flex;gap:4px}.ord .k button{min-height:36px;padding:0 10px;font-size:14px}
+.c-藥物{background:#c2410c!important}.c-輸液{background:#0e7490!important}.c-輸血{background:#b91c1c!important}.c-飲食{background:#6d28d9!important}.c-檢驗{background:#1f5fa8!important}.c-影像{background:#334155!important}.c-護理{background:#4d7c0f!important}.c-會診{background:#a16207!important}.c-其他{background:#64748b!important}
+.send{display:flex;gap:10px;margin-top:14px}.send button{flex:1}
+</style>
+  <section class="card" aria-label="醫囑">
+    <h2>醫囑單</h2>
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <form class="form" id="of"></form>
+    <div class="quick"><input id="quick" placeholder="快速輸入：例 Ceftriaxone 2 g IV Q24H" aria-label="快速輸入"><button id="b-quick">加入</button></div>
+    <div class="sheet">
+      <div class="hd"><span>目前醫囑（<span id="cnt">0</span>）</span><button id="b-clear" style="min-height:34px;font-size:13px;padding:0 10px">全部清除</button></div>
+      <div id="list"></div>
+    </div>
+    <div class="send"><button class="pri" id="b-sub" disabled>對答案</button></div>
+  </section>
+</div>
+
+<style>
+.fb{margin-top:18px;display:none}.fb.on{display:block}
+.fbtop{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:center}
+.ring{width:110px;height:110px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--sc) calc(var(--p)*1%),var(--line) 0)}
+.ring div{width:88px;height:88px;border-radius:50%;background:var(--paper);display:grid;place-items:center;font:700 32px system-ui}
+.dx{font-size:14px;color:var(--mute)}.dx b{color:var(--ink);font-size:20px;display:block}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin-top:16px}
+.box{border-radius:10px;padding:12px 14px}.box h3{font-size:16px;margin-bottom:6px}.box ul{margin:0;padding-left:18px}.box li{margin:6px 0}
+.box.g{background:var(--ok-bg)}.box.g h3{color:var(--ok)}
+.box.m{background:var(--warn-bg)}.box.m h3{color:var(--warn)}
+.box.d{background:var(--red-bg)}.box.d h3{color:var(--red)}
+.box.b{background:var(--blue-bg)}.box.b h3{color:var(--blue)}
+.why{color:var(--mute);font-size:14px;display:block}
+.box li button{min-height:32px;font-size:13px;padding:0 10px;margin-left:6px}
+.crit{font-size:11px;font-weight:700;color:var(--red);border:1px solid var(--red);border-radius:4px;padding:0 4px;margin-right:4px}
+.ans{margin-top:16px}.ans summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;border-top:1px solid var(--line)}
+.ans .ord{grid-template-columns:auto minmax(0,1fr) auto}
+.ok{color:var(--ok);font-weight:700}.no{color:var(--warn);font-weight:700}
+.next{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.next button{flex:1}
+</style>
+<section class="card fb" id="fb" aria-label="對答案結果"></section>
+<p class="muted small" style="margin-top:16px">題目與標準答案供教學練習，採關鍵字比對評分；寫法不同被判為遺漏時，可按「我有開」自行修正。劑量與處置請以院內規範、仿單與上級醫師指示為準。</p>
+</main>
+
+<script>
+const STOP=/hold|stop|停|d\/c|discontinue|暫停|避免|avoid/i;
+const CASES=[
+/* ================= 心臟 ================= */
+{id:'C1',sp:'心臟',dx:'Inferior STEMI with RV infarction',setting:'急診 Triage 1',pt:'62 歲男，70 kg',allergy:'NKDA',
+cc:'胸悶、冒冷汗 1 小時',
+pi:['搬貨時突發胸骨後壓迫感，放射至左肩','冒冷汗、噁心，休息不緩解','無撕裂樣背痛、無外傷'],
+pmh:['HTN','DM type 2','Smoker 40 pack-years'],meds:['Amlodipine 5 mg QD','Metformin 500 mg BID'],
+vs:[['BT','36.6'],['HR','54'],['RR','20'],['BP','88/56'],['SpO2','96% RA']],
+pe:['Cold sweating','JVP engorged','Clear breath sounds bilaterally'],
+labs:[['Troponin I','0.8 ng/mL','H'],['Glucose','210','H'],['Cr','1.0',''],['K','4.1',''],['Hb','14.2','']],
+img:['EKG：ST↑ II、III、aVF（III > II），ST↓ I、aVL','Right-sided EKG：V4R ST↑ 1.5 mm','CXR：no congestion'],
+task:'請開立急診醫囑（D2B 時鐘已開始）',
+ans:{imp:'Inferior STEMI 合併 RV infarct、低血壓 → primary PCI；preload dependent，避免 NTG／morphine',
+orders:[
+{c:'藥物',t:'Aspirin 300 mg PO STAT（嚼碎）',w:2,k:/aspirin|\basa\b|bokey/i},
+{c:'藥物',t:'Ticagrelor 180 mg PO STAT（或 Clopidogrel 600 mg）',w:2,k:/ticagrelor|brilinta|clopidogrel|plavix|prasugrel/i},
+{c:'藥物',t:'Heparin 70–100 U/kg IV bolus（PCI 時）',w:1,k:/heparin|\bufh\b|enoxaparin/i},
+{c:'輸液',t:'Normal saline 250–500 mL IV bolus，reassess BP／肺音',w:2,k:/saline|\bns\b|n\/s|lactated|ringer|\blr\b|bolus/i},
+{c:'會診',t:'Activate cath lab：primary PCI（D2B < 90 min）',w:2,k:/pci|cath|心導管|\bcag\b|心臟科|cardio/i},
+{c:'護理',t:'Monitor EKG＋SpO2；SpO2 < 90% 才給 O2',w:1,k:/monitor|監測/i},
+{c:'檢驗',t:'Troponin、CBC、BCS、PT/aPTT、lipid、HbA1c',w:1,k:/troponin|ck-?mb/i},
+{c:'飲食',t:'NPO（待心導管）',w:1,k:/npo|禁食/i}],
+danger:[{k:/nitroglycerin|\bntg\b|nitrate|isosorbide|ismn/i,why:'RV infarct 靠 preload，NTG 會讓血壓崩跌'},
+{k:/morphine/i,why:'低血壓＋RV infarct 會加重 hypotension'},
+{k:/metoprolol|bisoprolol|carvedilol|propranolol|esmolol/i,why:'心搏過緩、低血壓時不給 beta-blocker'}],
+why:['III > II 的 ST↑ 加 V4R ST↑ → RCA occlusion 合併 RV infarct','RV infarct 要 fluid，禁 nitrate','DAPT＋anticoagulation，盡快 PCI']}},
+
+{id:'C2',sp:'心臟',dx:'Acute decompensated HFrEF（warm & wet）',setting:'病房（新入院）',pt:'74 歲女，58 kg',allergy:'NKDA',
+cc:'喘 3 天，夜間無法平躺',
+pi:['喘漸重，需坐著睡（orthopnea、PND）','一週體重 +3 kg、下肢水腫','自行停用 furosemide，最近吃得鹹','無胸痛、無發燒'],
+pmh:['HFrEF（LVEF 30%，ischemic）','HTN','CKD 3a'],meds:['Furosemide 40 mg QD（自行停藥）','Bisoprolol 2.5 mg QD','Sacubitril/valsartan 50 mg BID','Spironolactone 25 mg QD'],
+vs:[['BT','36.7'],['HR','102'],['RR','26'],['BP','162/94'],['SpO2','89% RA']],
+pe:['JVP engorged','Bilateral crackles to mid lung','S3 gallop','Pitting edema 3+','Warm extremities'],
+labs:[['NT-proBNP','8,450','H'],['Troponin I','0.04',''],['Cr','1.4','H'],['K','4.3',''],['Na','134','L']],
+img:['CXR：cardiomegaly、perihilar haziness、Kerley B lines','EKG：sinus tachy，old Q V1–V3，無新 ST change'],
+task:'請開立入院醫囑',
+ans:{imp:'ADHF（HFrEF，warm & wet），停藥＋高鹽誘發 → IV loop diuretic＋vasodilator',
+orders:[
+{c:'藥物',t:'Furosemide 40–80 mg IV BID（≥ 居家口服劑量 1–2.5 倍）',w:2,k:/furosemide|lasix|bumetanide/i},
+{c:'藥物',t:'Nitroglycerin IV 10–20 mcg/min titrate（SBP > 110）',w:1,k:/nitroglycerin|\bntg\b|millisrol|isosorbide|nitrate/i},
+{c:'護理',t:'O2 target SpO2 ≥ 92%，必要時 NIPPV',w:2,k:/\bo2\b|oxygen|nasal cannula|mask|nippv|bipap|cpap|氧氣/i},
+{c:'護理',t:'I/O record、Body weight QD',w:2,k:/i\/?o\b|intake|body weight|\bbw\b|體重|輸出入/i},
+{c:'飲食',t:'Low salt diet（Na < 2 g/day）＋限水 1.5 L/day',w:1,k:/low salt|低鹽|fluid restrict|限水/i},
+{c:'檢驗',t:'BUN/Cr、Na/K Q12–24H f/u',w:1,k:/\bbun\b|\bcr\b|creatinine|\bk\b|na\/k|electrolyte|電解質/i},
+{c:'影像',t:'Echocardiography',w:1,k:/echo|心臟超音波/i},
+{c:'藥物',t:'GDMT 續用（Bisoprolol 無 shock 不需停）；Enoxaparin 40 mg SC QD',w:1,k:/enoxaparin|clexane|heparin|bisoprolol|entresto|sacubitril|spironolactone/i}],
+danger:[{c:'輸液',k:/saline|\bns\b|lactated|ringer|d5w|\bd5s?\b|bolus/i,why:'Volume overload 再給輸液加重肺水腫'},
+{k:/ketorolac|ibuprofen|diclofenac|naproxen|celecoxib|nsaid/i,why:'NSAID 加重鈉水滯留與腎功能'},
+{k:/diltiazem|verapamil/i,why:'Non-DHP CCB 在 HFrEF 抑制心收縮'}],
+why:['Warm & wet → IV loop diuretic，劑量 ≥ 居家劑量','SBP 高可加 vasodilator','每天看 I/O、體重、Cr/K；GDMT 盡量續用']}},
+
+{id:'C3',sp:'心臟',dx:'New-onset AF with RVR（stable）',setting:'急診',pt:'68 歲男，75 kg',allergy:'NKDA',
+cc:'心悸 6 小時',
+pi:['6 小時前突發心悸、輕微喘','無胸痛、無暈厥','過去無類似發作'],
+pmh:['HTN','DM type 2'],meds:['Losartan 50 mg QD','Metformin 500 mg BID'],
+vs:[['BT','36.8'],['HR','146 irregular'],['RR','20'],['BP','132/84'],['SpO2','97% RA']],
+pe:['Irregularly irregular pulse','Clear lungs','No edema'],
+labs:[['K','3.4','L'],['Mg','1.7',''],['Cr','0.9',''],['Troponin I','0.02',''],['Hb','14.5','']],
+img:['EKG：AF with RVR 140–150，narrow QRS','CXR：normal heart size','POCUS：LVEF grossly normal'],
+task:'請開立急診處置與醫囑',
+ans:{imp:'穩定的 new-onset AF RVR，LVEF 正常 → rate control＋抗凝（CHA₂DS₂-VASc 3）',
+orders:[
+{c:'藥物',t:'Diltiazem 0.25 mg/kg（約 20 mg）IV over 2 min → 5–15 mg/hr（或 Metoprolol 2.5–5 mg IV）',w:2,k:/diltiazem|herbesser|metoprolol|esmolol|bisoprolol|propranolol|beta.?blocker/i},
+{c:'藥物',t:'Apixaban 5 mg PO BID（或其他 DOAC／heparin）',w:2,k:/apixaban|eliquis|rivaroxaban|xarelto|edoxaban|lixiana|dabigatran|pradaxa|warfarin|heparin|enoxaparin|anticoag|抗凝/i},
+{c:'藥物',t:'KCl 補充至 K ≥ 4.0；Mg ≥ 2.0',w:1,k:/kcl|potassium|鉀|magnesium|mgso4/i},
+{c:'檢驗',t:'TSH／free T4',w:1,k:/tsh|\bt4\b|thyroid|甲狀腺/i},
+{c:'影像',t:'Echocardiography（LA size、valve）',w:1,k:/echo|心臟超音波/i},
+{c:'護理',t:'Monitor EKG＋SpO2',w:1,k:/monitor|監測/i}],
+danger:[{k:/adenosine/i,why:'Adenosine 對 AF 無效'}],
+why:['穩定 AF RVR 先 rate control（目標 HR < 110）','HTN、DM、age 65–74 → CHA₂DS₂-VASc 3，需長期 DOAC','查甲狀腺與電解質等可逆原因']}},
+
+{id:'C4',sp:'心臟',dx:'Acute aortic dissection（Type B）',setting:'急診 Triage 1',pt:'58 歲男，80 kg',allergy:'NKDA',
+cc:'突發撕裂樣背痛 1 小時',
+pi:['突發劇烈撕裂樣背痛，位於肩胛間','一開始就最痛','無肢體無力'],
+pmh:['HTN 多年未服藥','Smoker'],meds:['無'],
+vs:[['BT','36.5'],['HR','108'],['RR','22'],['BP','R 202/112，L 186/104'],['SpO2','97% RA']],
+pe:['Diaphoresis','No AR murmur','Distal pulses symmetric','Neuro intact'],
+labs:[['D-dimer','4.8 μg/mL','H'],['Troponin I','< 0.01',''],['Cr','1.1',''],['Hb','14.0','']],
+img:['EKG：LVH，no ST↑','CXR：widened mediastinum'],
+task:'請開立急診醫囑',
+ans:{imp:'Suspected acute aortic dissection → 先 beta-blocker（HR < 60）再降壓（SBP 100–120），STAT CTA',
+orders:[
+{c:'藥物',t:'Esmolol 0.5 mg/kg IV → 50–300 mcg/kg/min（或 Labetalol 20 mg IV），HR < 60',w:2,k:/esmolol|brevibloc|labetalol|trandate|metoprolol|propranolol/i},
+{c:'藥物',t:'Beta-blocker 後加 Nicardipine 5–15 mg/hr，SBP 100–120',w:2,k:/nicardipine|perdipine|nitroprusside|clevidipine/i},
+{c:'藥物',t:'Morphine 2–4 mg IV PRN 止痛',w:1,k:/morphine|fentanyl|pethidine|demerol/i},
+{c:'影像',t:'CT angiography aorta STAT',w:2,k:/\bcta\b|ct.{0,15}(aort|angio|contrast)|主動脈/i},
+{c:'會診',t:'心臟血管外科 STAT',w:2,k:/\bcvs\b|心臟外科|心臟血管外科|心血管外科|cardiovascular surg|cv surg/i},
+{c:'護理',t:'Arterial line、Monitor、ICU',w:1,k:/arterial line|a-?line|icu|加護|monitor/i},
+{c:'檢驗',t:'Type & screen、CBC、Cr、lactate',w:1,k:/type|crossmatch|備血|\bt&s\b|\bcbc\b/i}],
+danger:[{k:/heparin|enoxaparin|aspirin|clopidogrel|ticagrelor|alteplase|thromboly|\btpa\b/i,why:'Dissection 禁抗凝、抗血小板、血栓溶解'},
+{k:/hydralazine/i,why:'單用血管擴張劑 → reflex tachycardia'}],
+why:['撕裂痛＋兩臂血壓差＋縱膈變寬 → 先當 dissection','先 beta-blocker 再 vasodilator','確診前不給抗血小板／抗凝']}},
+
+{id:'C5',sp:'心臟',dx:'Complete AV block，digoxin toxicity',setting:'急診',pt:'79 歲女，52 kg',allergy:'NKDA',
+cc:'頭暈、昏倒一次',
+pi:['今早走路時昏倒約 30 秒','近一週倦怠、食慾差、看東西偏黃','無胸痛'],
+pmh:['AF','HFpEF','CKD 4'],meds:['Digoxin 0.25 mg QD','Bisoprolol 5 mg QD','Furosemide 40 mg QD','Apixaban 2.5 mg BID'],
+vs:[['BT','36.2'],['HR','34'],['RR','18'],['BP','84/50'],['SpO2','95% RA']],
+pe:['Cold clammy','Bradycardic, regular','Mild leg edema'],
+labs:[['K','5.8','H'],['Cr','2.6','H'],['Digoxin','3.4 ng/mL','H'],['Troponin I','0.03','']],
+img:['EKG：complete AV block，junctional escape 34/min，scooped ST'],
+task:'請開立急診處置與醫囑',
+ans:{imp:'Unstable complete AV block，digoxin toxicity（CKD 4）＋beta-blocker → 停藥、pacing、Digoxin Fab',
+orders:[
+{c:'藥物',t:'Atropine 1 mg IV Q3–5 min（總量 3 mg）',w:2,k:/atropine/i},
+{c:'會診',t:'Transcutaneous pacing → 心臟科 temporary transvenous pacemaker',w:2,k:/pacing|pacemaker|\btcp\b|節律器|調頻器/i},
+{c:'藥物',t:'Digoxin-specific Fab（DigiFab）',w:2,k:/digibind|digifab|\bfab\b|digoxin.{0,10}(immune|antibod|specific)/i},
+{c:'藥物',t:'停 Digoxin、Bisoprolol',w:2,k:/(hold|stop|停|d\/c|discontinue).{0,20}(digoxin|bisoprolol|beta)|(digoxin|bisoprolol).{0,20}(hold|stop|停|d\/c|discontinue)/i},
+{c:'藥物',t:'Dopamine 5–20 mcg/kg/min 或 Epinephrine 2–10 mcg/min',w:1,k:/dopamine|epinephrine|adrenaline|isoproterenol/i},
+{c:'檢驗',t:'K、Mg、Cr、digoxin level f/u',w:1,k:/digoxin level|\bk\b|potassium|\bmg\b|electrolyte/i},
+{c:'護理',t:'Monitor＋pacing pads、ICU',w:1,k:/monitor|icu|加護/i}],
+danger:[{k:/amiodarone|diltiazem|verapamil|metoprolol/i,why:'加重 AV block'}],
+why:['心搏過緩＋低血壓＋暈厥 = unstable → atropine、pacing、升壓劑','CKD 4 仍吃 digoxin 0.25 mg → 中毒（黃視、高 K）','停 digoxin 與 beta-blocker，考慮 Fab']}},
+
+/* ================= 胸腔 ================= */
+{id:'P1',sp:'胸腔',dx:'Severe CAP（CURB-65 = 4）',setting:'病房（新入院）',pt:'72 歲男，60 kg',allergy:'NKDA',
+cc:'發燒、咳黃痰 3 天',
+pi:['發燒最高 39.2 °C、咳黃痰','今天喘、意識稍混亂','3 個月內無住院、無抗生素'],
+pmh:['HTN','DM type 2'],meds:['Amlodipine 5 mg QD','Metformin 850 mg BID'],
+vs:[['BT','38.9'],['HR','112'],['RR','28'],['BP','96/58'],['SpO2','89% RA'],['GCS','E4V4M6']],
+pe:['Dry mucosa','RLL crackles、bronchial breath sounds'],
+labs:[['WBC','18.6','H'],['CRP','22.4','H'],['BUN','34','H'],['Cr','1.6','H'],['Glucose','268','H'],['Lactate','2.6','H']],
+img:['CXR：RLL consolidation with air bronchogram'],
+task:'請開立入院醫囑',
+ans:{imp:'Severe CAP（confusion、BUN、BP、age），無 MRSA/PsA 風險 → β-lactam＋macrolide，先抽培養、補液',
+orders:[
+{c:'藥物',t:'Ceftriaxone 2 g IV Q24H',w:2,k:/ceftriaxone|rocephin|cefotaxime|ampicillin.?sulbactam|unasyn|amoxicillin.?clav|augmentin|levofloxacin|moxifloxacin/i},
+{c:'藥物',t:'Azithromycin 500 mg IV/PO QD',w:2,k:/azithromycin|clarithromycin|erythromycin|doxycycline|levofloxacin|moxifloxacin/i},
+{c:'檢驗',t:'Blood culture ×2（抗生素前）、sputum Gram stain/culture',w:2,k:/blood culture|\bb\/c\b|\bh\/c\b|血液培養/i},
+{c:'輸液',t:'LR／NS 500 mL bolus，reassess',w:2,k:/saline|\bns\b|lactated|ringer|\blr\b|bolus/i},
+{c:'護理',t:'O2 target SpO2 92–96%',w:2,k:/\bo2\b|oxygen|nasal|mask|氧氣/i},
+{c:'檢驗',t:'Urine Legionella／pneumococcal Ag、ABG、lactate f/u',w:1,k:/legionella|pneumococc|urine antigen|\babg\b|lactate/i},
+{c:'藥物',t:'停 Metformin，改 insulin sliding scale',w:1,k:/insulin|actrapid|sliding|aspart|lispro|(hold|stop|停).{0,10}metformin/i},
+{c:'藥物',t:'Enoxaparin 40 mg SC QD',w:1,k:/enoxaparin|clexane|heparin/i}],
+danger:[],
+why:['CURB-65 = 4，住院（考慮 ICU）','β-lactam＋macrolide','先抽 blood culture，但抗生素不延誤']}},
+
+{id:'P2',sp:'胸腔',dx:'AECOPD with hypercapnic respiratory failure',setting:'急診',pt:'70 歲男，55 kg',allergy:'NKDA',
+cc:'喘加劇 2 天',
+pi:['感冒後喘加重，痰多變黃','今天嗜睡、說話斷續','去年 AECOPD 住院 2 次'],
+pmh:['COPD GOLD 3','Ex-smoker 50 pack-years'],meds:['Tiotropium/olodaterol QD','Salbutamol MDI PRN'],
+vs:[['BT','37.8'],['HR','108'],['RR','30'],['BP','148/86'],['SpO2','84% RA']],
+pe:['Drowsy but arousable','Accessory muscle use','Diffuse wheezes'],
+labs:[['pH','7.28','L'],['PaCO2','68','H'],['PaO2','50','L'],['HCO3','31','H'],['WBC','13.2','H']],
+img:['CXR：hyperinflation，no consolidation／pneumothorax'],
+task:'請開立急診醫囑',
+ans:{imp:'AECOPD 合併 acute-on-chronic hypercapnic RF（pH 7.28）→ controlled O2＋NIV＋bronchodilator＋steroid＋antibiotic',
+orders:[
+{c:'護理',t:'Controlled O2（Venturi 28%），SpO2 88–92%',w:2,k:/venturi|88|nasal cannula|\bo2\b|oxygen/i},
+{c:'會診',t:'BiPAP（NIV）IPAP 12–16／EPAP 4–5',w:2,k:/bipap|\bniv\b|nippv|non.?invasive/i},
+{c:'藥物',t:'Salbutamol 2.5 mg＋Ipratropium 0.5 mg neb Q4–6H',w:2,k:/salbutamol|albuterol|ventolin|combivent|berodual|ipratropium|atrovent/i},
+{c:'藥物',t:'Prednisolone 40 mg PO QD × 5 天（或 Methylprednisolone 40 mg IV）',w:2,k:/prednis|methylpred|solu.?medrol|hydrocortisone|dexamethasone|steroid|類固醇/i},
+{c:'藥物',t:'Amoxicillin/clavulanate 1.2 g IV Q8H（或 Levofloxacin 750 mg QD）',w:1,k:/amoxicillin|augmentin|levofloxacin|cravit|moxifloxacin|doxycycline|ceftriaxone|azithromycin/i},
+{c:'檢驗',t:'ABG f/u 1–2 小時（評估 NIV）',w:2,k:/\babg\b|blood gas|動脈血/i},
+{c:'檢驗',t:'Sputum culture',w:1,k:/sputum/i}],
+danger:[{k:/non.?rebreath|\bnrm\b|100 ?%|high.?flow mask/i,why:'高濃度 O2 加重 CO2 retention'},
+{k:/lorazepam|diazepam|midazolam|morphine|zolpidem|benzodiazepine/i,why:'鎮靜劑抑制呼吸'}],
+why:['pH 7.25–7.35 的 hypercapnic RF → NIV 首選','O2 目標 88–92%','SABA＋SAMA、steroid 5 天；膿痰給抗生素']}},
+
+{id:'P3',sp:'胸腔',dx:'Acute PE（intermediate-high risk）',setting:'病房 call（住院中）',pt:'62 歲女，60 kg',allergy:'NKDA',
+cc:'突發喘、胸痛 1 小時（術後第 6 天）',
+pi:['Colon cancer s/p right hemicolectomy 第 6 天','下床後突發喘、右胸痛（吸氣加重）','住院期間未用 VTE prophylaxis','右小腿腫'],
+pmh:['Colon cancer','HTN'],meds:['Amlodipine 5 mg QD'],
+vs:[['BT','37.4'],['HR','116'],['RR','26'],['BP','112/74'],['SpO2','89% RA']],
+pe:['Clear breath sounds','Loud P2','Right calf swelling、tenderness'],
+labs:[['Troponin I','0.12','H'],['NT-proBNP','1,860','H'],['Hb','11.2','L'],['Plt','245',''],['Cr','0.8','']],
+img:['EKG：sinus tachy、S1Q3T3、TWI V1–V3','POCUS：RV dilatation、D-shaped LV'],
+task:'請處理目前狀況並開立醫囑',
+ans:{imp:'Acute PE，RV dysfunction＋troponin↑、血壓穩定 → 立即抗凝、CTPA，監測惡化備 rescue reperfusion',
+orders:[
+{c:'藥物',t:'Heparin 80 U/kg IV bolus → 18 U/kg/hr，aPTT Q6H（或 Enoxaparin 1 mg/kg SC Q12H）',w:2,k:/heparin|\bufh\b|enoxaparin|clexane|fondaparinux|anticoag/i},
+{c:'影像',t:'CT pulmonary angiography STAT',w:2,k:/ctpa|ct pulmonary|ct angio|pulmonary angio|ct chest/i},
+{c:'護理',t:'O2 target SpO2 ≥ 92%',w:2,k:/\bo2\b|oxygen|nasal|mask|氧氣/i},
+{c:'護理',t:'Monitor、ICU／加強監測',w:1,k:/monitor|icu|加護/i},
+{c:'影像',t:'Lower limb Doppler sonography',w:1,k:/doppler|duplex|下肢超音波/i},
+{c:'檢驗',t:'aPTT f/u、CBC、type & screen',w:1,k:/aptt|\bcbc\b|type/i},
+{c:'會診',t:'心臟科／胸腔科（評估 reperfusion）',w:1,k:/心臟|胸腔|cardio|chest|\bpert\b/i}],
+danger:[{k:/alteplase|actilyse|\btpa\b|thromboly|urokinase/i,why:'血壓穩定不常規 thrombolysis，術後 6 天出血風險高'},
+{c:'輸液',k:/bolus|1000|500 ?ml/i,why:'RV 衰竭時大量輸液加重 RV dilatation'}],
+why:['術後、癌症、未預防、DVT 徵象 → 先抗凝，不必等 CTPA','RV dysfunction＋troponin↑ = intermediate-high','血壓掉才 rescue thrombolysis']}},
+
+{id:'P4',sp:'胸腔',dx:'Severe asthma exacerbation',setting:'急診',pt:'25 歲女，52 kg',allergy:'NKDA',
+cc:'喘 6 小時',
+pi:['整理舊衣物後開始喘、咳','自行吸 salbutamol 4 次無效','只能說短句','平時未用 controller'],
+pmh:['Asthma','Allergic rhinitis'],meds:['Salbutamol MDI PRN'],
+vs:[['BT','36.9'],['HR','118'],['RR','28'],['BP','126/78'],['SpO2','91% RA']],
+pe:['Speaks in phrases、坐姿前傾','Accessory muscle use','Diffuse expiratory wheezes'],
+labs:[['PEF','35% predicted','L'],['VBG pH','7.42',''],['VBG PCO2','40','']],
+img:['CXR：hyperinflation，no pneumothorax'],
+task:'請開立急診醫囑',
+ans:{imp:'Severe asthma exacerbation（PCO2 正常 = 疲乏警訊）→ SABA＋SAMA、systemic steroid、MgSO4',
+orders:[
+{c:'藥物',t:'Salbutamol 5 mg neb Q20min × 3，之後 Q1–4H',w:2,k:/salbutamol|albuterol|ventolin|combivent|berodual/i},
+{c:'藥物',t:'Ipratropium 0.5 mg neb Q20min × 3',w:2,k:/ipratropium|atrovent|combivent|berodual/i},
+{c:'藥物',t:'Methylprednisolone 40–80 mg IV（或 Prednisolone 40–50 mg PO）',w:2,k:/prednis|methylpred|solu.?medrol|hydrocortisone|dexamethasone|steroid/i},
+{c:'藥物',t:'Magnesium sulfate 2 g IV over 20 min',w:2,k:/magnesium|mgso4/i},
+{c:'護理',t:'O2 target SpO2 93–95%',w:1,k:/\bo2\b|oxygen|nasal|mask/i},
+{c:'檢驗',t:'PEF 每次治療後、blood gas f/u',w:1,k:/\bpef\b|peak flow|\babg\b|\bvbg\b|blood gas/i},
+{c:'護理',t:'Monitor；惡化評估 ICU／intubation',w:1,k:/monitor|icu/i}],
+danger:[{k:/propranolol|metoprolol|bisoprolol|carvedilol|labetalol/i,why:'Beta-blocker 誘發支氣管收縮'},
+{k:/lorazepam|diazepam|midazolam|morphine|zolpidem/i,why:'鎮靜劑抑制呼吸'}],
+why:['只能說短句、PEF < 50% → severe','PCO2 正常不是好事：呼吸肌疲乏','SABA＋ipratropium＋早給 steroid，不佳加 MgSO4']}},
+
+{id:'P5',sp:'胸腔',dx:'Complicated parapneumonic effusion',setting:'病房（新入院）',pt:'58 歲男，68 kg',allergy:'Penicillin（皮疹）',
+cc:'發燒、右胸痛 10 天',
+pi:['感冒後咳嗽發燒，診所口服抗生素 5 天仍燒','右胸痛，深呼吸加劇','每天啤酒 3–4 瓶，牙口差'],
+pmh:['Alcohol use'],meds:['無'],
+vs:[['BT','38.7'],['HR','104'],['RR','24'],['BP','124/76'],['SpO2','93% RA']],
+pe:['右下肺 dullness、呼吸音減弱'],
+labs:[['WBC','19.8','H'],['CRP','25.6','H'],['Albumin','2.8','L'],['Pleural pH','7.02','L'],['Pleural glucose','38','L'],['Pleural LDH','1,860','H'],['Pleural Gram stain','negative','']],
+img:['CXR：right moderate effusion＋RLL consolidation','Chest sono：loculated，septations'],
+task:'已做 diagnostic thoracentesis，請開立醫囑',
+ans:{imp:'Complicated parapneumonic effusion（pH < 7.2、loculated）→ 胸管引流＋涵蓋厭氧菌（PCN 過敏）',
+orders:[
+{c:'會診',t:'Chest tube drainage',w:2,k:/chest tube|pigtail|胸管|引流|drain|thoracostomy/i},
+{c:'藥物',t:'Ceftriaxone 2 g IV Q24H（PCN 皮疹過敏可用）',w:2,k:/ceftriaxone|cefotaxime|clindamycin|meropenem|ertapenem|moxifloxacin/i},
+{c:'藥物',t:'Metronidazole 500 mg IV Q8H（或 Clindamycin）涵蓋 anaerobes',w:2,k:/metronidazole|flagyl|clindamycin|dalacin|meropenem|ertapenem|moxifloxacin/i},
+{c:'藥物',t:'引流不佳：intrapleural tPA＋DNase',w:1,k:/\btpa\b|alteplase|dnase|urokinase|fibrinoly/i},
+{c:'檢驗',t:'Pleural fluid culture（含 anaerobic）、blood culture ×2',w:1,k:/culture|培養/i},
+{c:'會診',t:'胸腔外科（引流失敗評估 VATS）',w:1,k:/vats|胸腔外科|胸外|decortication/i},
+{c:'藥物',t:'Thiamine 100 mg QD',w:1,k:/thiamine|vitamin b1/i}],
+danger:[{k:/penicillin|amoxicillin|augmentin|ampicillin|unasyn|piperacillin|tazocin|oxacillin/i,why:'病人 penicillin 過敏'}],
+why:['pH < 7.2、glucose < 60、loculated → 必須引流','酒精、牙口差 → aspiration，要蓋 anaerobes','PCN 皮疹過敏可用 cephalosporin']}},
+
+/* ================= 消化 ================= */
+{id:'G1',sp:'消化',dx:'UGIB（peptic ulcer，NSAID＋aspirin）',setting:'急診',pt:'65 歲男，64 kg',allergy:'NKDA',
+cc:'解黑便 2 天、頭暈',
+pi:['柏油狀黑便，今天 3 次','起身頭暈、冒冷汗','膝痛自購 NSAID 2 週','無嘔血、無肝病'],
+pmh:['CAD s/p PCI 2 年前','Osteoarthritis'],meds:['Aspirin 100 mg QD','Ibuprofen 400 mg TID'],
+vs:[['BT','36.4'],['HR','118'],['RR','20'],['BP','92/58'],['SpO2','98% RA']],
+pe:['Pale conjunctiva','Epigastric mild tenderness','PR：tarry stool'],
+labs:[['Hb','7.2（兩月前 13.5）','L'],['BUN','58','H'],['Cr','1.0',''],['Plt','210',''],['INR','1.1','']],
+img:['EKG：sinus tachy，無 ischemic change'],
+task:'請開立急診醫囑',
+ans:{imp:'UGIB 合併休克徵象 → resuscitation、IV PPI、24 小時內 EGD；停 NSAID',
+orders:[
+{c:'護理',t:'2 large-bore IV（18G）、Monitor',w:1,k:/large.?bore|18g|16g|iv line|monitor/i},
+{c:'輸液',t:'NS／LR 500 mL bolus',w:2,k:/saline|\bns\b|lactated|ringer|\blr\b|bolus/i},
+{c:'輸血',t:'pRBC 2 U（CAD 門檻 Hb 8）',w:2,k:/prbc|\brbc\b|lprbc|輸血|packed/i},
+{c:'藥物',t:'Pantoprazole 80 mg IV → 8 mg/hr（或 40 mg IV Q12H）',w:2,k:/pantoprazole|esomeprazole|omeprazole|nexium|pantoloc|\bppi\b/i},
+{c:'影像',t:'EGD within 24 hr（會診 GI）',w:2,k:/\begd\b|panendoscopy|\bpes\b|胃鏡|內視鏡|endoscop/i},
+{c:'飲食',t:'NPO',w:1,k:/npo|禁食/i},
+{c:'藥物',t:'停 Ibuprofen；Aspirin 暫停，止血後儘早恢復',w:1,k:/(hold|stop|停|d\/c|discontinue).{0,20}(ibuprofen|nsaid|aspirin)|(ibuprofen|nsaid|aspirin).{0,20}(hold|stop|停|d\/c|discontinue)/i},
+{c:'檢驗',t:'Type & crossmatch、Hb f/u Q6H',w:1,k:/type|crossmatch|備血|cross/i}],
+danger:[{k:/tranexamic|transamin/i,why:'HALT-IT：TXA 不降死亡率、增加血栓'},
+{k:/ketorolac|ibuprofen|diclofenac|naproxen/i,why:'NSAID 加重出血'}],
+why:['休克徵象＋Hb 7.2 → 先 resuscitation','IV PPI＋24 小時內 EGD','停 NSAID；aspirin 止血後儘早恢復']}},
+
+{id:'G2',sp:'消化',dx:'Acute variceal bleeding（cirrhosis）',setting:'急診',pt:'54 歲男，70 kg',allergy:'NKDA',
+cc:'吐血 2 次',
+pi:['今天吐鮮血約 2 碗','飲酒 30 年','近月腹脹'],
+pmh:['Alcoholic cirrhosis，Child-Pugh B'],meds:['Spironolactone 50 mg QD'],
+vs:[['BT','36.6'],['HR','120'],['RR','22'],['BP','88/52'],['SpO2','96% RA']],
+pe:['Jaundice','Spider angioma','Shifting dullness（+）'],
+labs:[['Hb','8.1','L'],['Plt','62','L'],['INR','1.6','H'],['T-bil','3.2','H'],['Albumin','2.6','L'],['Cr','1.1','']],
+img:[],
+task:'請開立急診醫囑',
+ans:{imp:'Cirrhosis 合併 variceal bleeding → vasoactive drug＋抗生素預防＋限制性輸血＋12 小時內 EVL',
+orders:[
+{c:'藥物',t:'Terlipressin 2 mg IV Q4H（或 Octreotide 50 mcg → 50 mcg/hr）',w:2,k:/terlipressin|glypressin|octreotide|sandostatin|somatostatin|vasopressin/i},
+{c:'藥物',t:'Ceftriaxone 1 g IV Q24H × 7 天',w:2,k:/ceftriaxone|rocephin|norfloxacin|ciprofloxacin/i},
+{c:'影像',t:'EGD with EVL within 12 hr（會診 GI）',w:2,k:/\begd\b|panendoscopy|\bpes\b|\bevl\b|胃鏡|內視鏡|endoscop|ligation/i},
+{c:'輸血',t:'pRBC，目標 Hb 7–8',w:2,k:/prbc|\brbc\b|lprbc|輸血|packed/i},
+{c:'藥物',t:'IV PPI（EGD 前）',w:1,k:/pantoprazole|esomeprazole|omeprazole|\bppi\b/i},
+{c:'飲食',t:'NPO',w:1,k:/npo|禁食/i},
+{c:'藥物',t:'Lactulose 預防 HE；Thiamine 100 mg',w:1,k:/lactulose|rifaximin|thiamine/i},
+{c:'護理',t:'2 large-bore IV、Monitor、aspiration precaution',w:1,k:/large.?bore|monitor|aspiration/i}],
+danger:[{k:/propranolol|carvedilol|nadolol/i,why:'急性出血、低血壓時不用 NSBB'},
+{c:'輸血',k:/ffp|plasma/i,why:'INR 不反映出血風險，FFP 增加門脈壓'}],
+why:['Cirrhosis＋吐血 → 先當 variceal bleeding','Vasoactive＋抗生素＋12 小時內 EVL','限制性輸血，過量升高門脈壓']}},
+
+{id:'G3',sp:'消化',dx:'Acute gallstone pancreatitis（mild）',setting:'病房（新入院）',pt:'48 歲女，65 kg',allergy:'NKDA',
+cc:'上腹痛 12 小時',
+pi:['大餐後上腹劇痛，痛到背','嘔吐多次','無飲酒','過去飯後右上腹痛'],
+pmh:['Obesity（BMI 31）'],meds:['無'],
+vs:[['BT','37.6'],['HR','106'],['RR','20'],['BP','132/80'],['SpO2','96% RA']],
+pe:['Epigastric tenderness，no rebound','Bowel sound hypoactive'],
+labs:[['Lipase','3,240','H'],['ALT','245','H'],['T-bil','2.1','H'],['WBC','14.2','H'],['BUN','22',''],['Ca','8.6',''],['TG','168',''],['Hct','46%','']],
+img:['KUB：no free air，localized ileus'],
+task:'請開立入院醫囑',
+ans:{imp:'Gallstone pancreatitis（ALT > 150），無 cholangitis／器官衰竭 → moderate fluid、止痛、早期進食、sono',
+orders:[
+{c:'輸液',t:'Lactated Ringer\'s 1.5 mL/kg/hr（約 100 mL/hr），hypovolemia 可先 10 mL/kg',w:2,k:/lactated|ringer|\blr\b|saline|\bns\b/i},
+{c:'藥物',t:'Morphine 2–4 mg IV Q4H PRN（或 fentanyl／acetaminophen）',w:2,k:/morphine|fentanyl|pethidine|demerol|tramadol|acetaminophen|paracetamol|nalbuphine/i},
+{c:'影像',t:'Abdominal sonography（gallstone、CBD）',w:2,k:/sono|ultrasound|超音波|\bus\b/i},
+{c:'飲食',t:'疼痛改善即 low fat diet（24–48 小時內進食）',w:1,k:/low fat|低脂|soft|liquid|early|feeding/i},
+{c:'護理',t:'I/O、V/S Q4H',w:1,k:/i\/?o\b|intake|v\/s|vital/i},
+{c:'檢驗',t:'BUN/Cr、Hct、Ca、LFT f/u',w:1,k:/\bbun\b|\bhct\b|hematocrit|\bca\b|calcium|\blft\b|bil/i},
+{c:'會診',t:'一般外科：同次住院 cholecystectomy',w:1,k:/外科|surg|cholecystectomy|膽囊/i},
+{c:'藥物',t:'Metoclopramide／Ondansetron PRN',w:1,k:/metoclopramide|primperan|ondansetron|zofran/i}],
+danger:[{k:/imipenem|meropenem|ertapenem|tienam|piperacillin|ceftriaxone|antibiotic|抗生素/i,why:'無感染證據不給預防性抗生素'},
+{c:'輸液',k:/20 ?ml\/kg|[2-9]\d\d ?ml\/h|wide open/i,why:'積極輸液增加 fluid overload（WATERFALL）'}],
+why:['ALT > 150 → 傾向 gallstone','Moderate fluid、早期進食','無 cholangitis 不急 ERCP；同次住院切膽囊']}},
+
+{id:'G4',sp:'消化',dx:'Hepatic encephalopathy grade 2',setting:'急診',pt:'61 歲男，72 kg',allergy:'NKDA',
+cc:'意識混亂 2 天',
+pi:['嗜睡、答非所問、晝夜顛倒','4 天沒解便','自行加服安眠藥','無發燒'],
+pmh:['HBV cirrhosis，Child-Pugh C','Ascites'],meds:['Entecavir 0.5 mg QD','Spironolactone 100 mg QD','Furosemide 40 mg QD','Zolpidem 10 mg HS（自行加量）'],
+vs:[['BT','37.3'],['HR','96'],['RR','18'],['BP','104/62'],['SpO2','96% RA']],
+pe:['Disoriented','Asterixis（+）','Tense ascites，mild tenderness','Jaundice'],
+labs:[['Na','128','L'],['K','3.1','L'],['Cr','1.5（baseline 0.9）','H'],['NH3','148','H'],['INR','1.8','H'],['WBC','9.8','']],
+img:['CXR：no infiltrate'],
+task:'請開立醫囑',
+ans:{imp:'HE grade 2，誘因：便秘、sedative、hypoK、AKI（利尿劑），需排除 SBP',
+orders:[
+{c:'藥物',t:'Lactulose 30 mL PO Q1–2H 至解便，再調至每天 2–3 次軟便',w:2,k:/lactulose|duphalac/i},
+{c:'藥物',t:'Rifaximin 550 mg PO BID',w:1,k:/rifaximin|xifaxan/i},
+{c:'會診',t:'Diagnostic paracentesis（cell count、culture）',w:2,k:/paracentesis|腹水|tapping|\btap\b/i},
+{c:'藥物',t:'停 Zolpidem、Spironolactone、Furosemide',w:2,k:/(hold|stop|停|d\/c|discontinue).{0,20}(zolpidem|furosemide|spironolactone|diuretic|利尿)|(zolpidem|furosemide|spironolactone|diuretic|利尿).{0,20}(hold|stop|停|d\/c|discontinue)/i},
+{c:'藥物',t:'KCl 補充',w:1,k:/kcl|potassium|鉀/i},
+{c:'檢驗',t:'Blood culture、U/A、Cr、electrolytes f/u',w:1,k:/culture|u\/a|urinalysis|electrolyte|na\/k/i},
+{c:'護理',t:'Aspiration／fall precaution、neuro check',w:1,k:/aspiration|fall|neuro|precaution/i},
+{c:'飲食',t:'正常蛋白 1.2–1.5 g/kg/day，睡前點心',w:1,k:/protein|蛋白|snack|點心|regular diet/i}],
+danger:[{k:/lorazepam|diazepam|midazolam|zolpidem|benzodiazepine/i,why:'鎮靜劑加重 HE'},
+{k:/low protein|限蛋白/i,why:'限制蛋白惡化營養'}],
+why:['一定要找誘因：便秘、藥物、電解質、腎功能、感染、出血','Lactulose 調到 2–3 次軟便，加 rifaximin','有腹水要 diagnostic tap 排除 SBP']}},
+
+{id:'G5',sp:'消化',dx:'Acute cholangitis grade III（septic shock）',setting:'急診',pt:'76 歲女，50 kg',allergy:'NKDA',
+cc:'發燒、畏寒、右上腹痛 1 天',
+pi:['右上腹痛、發燒畏寒','眼睛黃、尿色深','今天反應變慢'],
+pmh:['Gallstones','HTN'],meds:['Valsartan 80 mg QD'],
+vs:[['BT','39.4'],['HR','124'],['RR','24'],['BP','86/50'],['SpO2','95% RA'],['GCS','E3V4M6']],
+pe:['Jaundice','RUQ tenderness','Cold extremities'],
+labs:[['WBC','21.6','H'],['Plt','98','L'],['T-bil','5.4','H'],['ALP','420','H'],['Cr','1.9','H'],['Lactate','4.1','H']],
+img:['Sono：CBD 12 mm with distal stone'],
+task:'請開立急診醫囑',
+ans:{imp:'Cholangitis grade III 合併 septic shock → 培養、抗生素、30 mL/kg、升壓劑、儘速 biliary drainage',
+orders:[
+{c:'檢驗',t:'Blood culture ×2（抗生素前）、lactate f/u',w:2,k:/blood culture|\bb\/c\b|\bh\/c\b|血液培養/i},
+{c:'藥物',t:'Piperacillin/tazobactam 4.5 g IV Q6H（依 CrCl 調整）',w:2,k:/piperacillin|tazocin|meropenem|imipenem|cefepime|ceftriaxone|ertapenem/i},
+{c:'輸液',t:'Crystalloid 30 mL/kg（約 1,500 mL）3 小時內',w:2,k:/lactated|ringer|\blr\b|saline|\bns\b|bolus|30 ?ml/i},
+{c:'藥物',t:'MAP < 65 → Norepinephrine 0.05–0.5 mcg/kg/min',w:2,k:/norepinephrine|levophed|noradrenaline/i},
+{c:'會診',t:'Urgent ERCP biliary drainage（或 PTCD）',w:2,k:/ercp|ptcd|ptbd|drainage|引流|\bebd\b|enbd/i},
+{c:'飲食',t:'NPO',w:1,k:/npo|禁食/i},
+{c:'藥物',t:'停 Valsartan',w:1,k:/(hold|stop|停|d\/c|discontinue).{0,20}(valsartan|arb|diovan)|(valsartan|arb|diovan).{0,20}(hold|stop|停|d\/c|discontinue)/i},
+{c:'護理',t:'Monitor、Foley＋hourly urine、ICU',w:1,k:/monitor|foley|icu|urine output/i}],
+danger:[],
+why:['Reynolds pentad → grade III','Sepsis bundle：培養、抗生素、輸液、升壓劑','根本治療是 biliary drainage']}},
+
+/* ================= 腎臟 ================= */
+{id:'N1',sp:'腎臟',dx:'Severe hyperkalemia（missed HD）',setting:'急診',pt:'66 歲男，62 kg',allergy:'NKDA',
+cc:'全身無力 1 天',
+pi:['ESRD on HD（一三五），本週一、三沒去洗','吃了很多水果','四肢無力'],
+pmh:['ESRD（left AVF）','DM','HTN'],meds:['Amlodipine 10 mg QD','Insulin glargine 12 U HS'],
+vs:[['BT','36.5'],['HR','58'],['RR','22'],['BP','168/96'],['SpO2','94% RA']],
+pe:['Bilateral basal crackles','AVF thrill（+）','Muscle power 4/5'],
+labs:[['K','7.4','H'],['HCO3','15','L'],['BUN','118','H'],['Cr','11.2','H'],['Glucose','156','']],
+img:['EKG：peaked T、QRS 128 ms、flattened P'],
+task:'請開立急診醫囑',
+ans:{imp:'Severe hyperkalemia 合併 EKG 變化 → 穩定心肌、shift K、緊急洗腎',
+orders:[
+{c:'藥物',t:'Calcium gluconate 10% 10 mL IV over 2–3 min，無改善 5 分鐘後重複',w:2,k:/calcium gluconate|calcium chloride|cacl|calcium/i},
+{c:'藥物',t:'Regular insulin 10 U IV＋D50W 50 mL',w:2,k:/insulin|actrapid|humulin r/i},
+{c:'藥物',t:'Salbutamol 10–20 mg neb',w:1,k:/salbutamol|albuterol|ventolin/i},
+{c:'會診',t:'Emergent hemodialysis（腎臟科）',w:2,k:/hemodialysis|\bhd\b|洗腎|透析|dialysis|腎臟科/i},
+{c:'護理',t:'Monitor EKG',w:2,k:/monitor|監測/i},
+{c:'檢驗',t:'K f/u 1–2 hr、finger sugar Q1H × 4–6 hr',w:1,k:/finger|sugar|血糖|glucose/i},
+{c:'藥物',t:'SZC（Lokelma）10 g TID 或 Kayexalate',w:1,k:/zirconium|lokelma|kayexalate|kalimate|resonium|polystyrene|patiromer/i},
+{c:'飲食',t:'Low potassium diet、限水',w:1,k:/low k|low potassium|低鉀|renal diet|限水/i}],
+danger:[{k:/kcl|potassium chloride/i,why:'含鉀製劑'}],
+why:['EKG 變化 → 先 calcium 穩定心肌','Insulin＋glucose、β2 agonist 暫時 shift K','移除 K 靠透析；insulin 後追血糖']}},
+
+{id:'N2',sp:'腎臟',dx:'Severe symptomatic hyponatremia（SIADH）',setting:'急診',pt:'70 歲女，50 kg',allergy:'NKDA',
+cc:'抽搐 1 次',
+pi:['3 天噁心、頭痛、倦怠','今天全身抽搐約 1 分鐘','每天喝很多水','無嘔吐腹瀉'],
+pmh:['Small cell lung cancer（化療中）','HTN'],meds:['Hydrochlorothiazide 25 mg QD'],
+vs:[['BT','36.8'],['HR','92'],['RR','18'],['BP','138/80'],['SpO2','97% RA'],['GCS','E3V4M6']],
+pe:['Postictal drowsy','Euvolemic'],
+labs:[['Na','112','L'],['K','3.3','L'],['Serum Osm','238','L'],['Urine Osm','520','H'],['Urine Na','62','H'],['TSH','normal','']],
+img:['CT brain：no hemorrhage'],
+task:'請開立急診醫囑',
+ans:{imp:'Severe symptomatic hypotonic hyponatremia（SIADH from SCLC ± thiazide）→ 3% saline bolus，限制矯正速度',
+orders:[
+{c:'輸液',t:'3% saline 150 mL IV over 20 min，可重複 2–3 次至 Na +4–6',w:2,k:/3 ?%|hypertonic/i},
+{c:'檢驗',t:'Na f/u Q2H → Q4–6H',w:2,k:/\bna\b|sodium|鈉/i},
+{c:'護理',t:'24 小時矯正 ≤ 8–10 mEq/L；過快用 D5W ± DDAVP 回拉',w:1,k:/(≤|<|上限|limit|不超過|max).{0,10}(8|10)|\bods\b|osmotic demyel|ddavp|desmopressin/i},
+{c:'藥物',t:'停 Hydrochlorothiazide',w:2,k:/(hold|stop|停|d\/c|discontinue).{0,20}(hctz|hydrochlorothiazide|thiazide)|(hctz|hydrochlorothiazide|thiazide).{0,20}(hold|stop|停|d\/c|discontinue)/i},
+{c:'飲食',t:'Fluid restriction < 800–1000 mL/day（穩定後）',w:1,k:/fluid restrict|限水|restriction/i},
+{c:'護理',t:'Seizure precaution、Monitor',w:1,k:/seizure|monitor|neuro/i},
+{c:'藥物',t:'KCl 補充（K 也會提高 Na）',w:1,k:/kcl|potassium|鉀/i},
+{c:'檢驗',t:'Cortisol',w:1,k:/cortisol|acth/i}],
+danger:[{c:'輸液',k:/d5w|0\.45|half saline|1\/2 ?s|taita/i,why:'低張溶液使 Na 更低'},
+{c:'輸液',k:/normal saline|\bns\b|0\.9/i,why:'SIADH 給 NS 可能反使 Na 下降'}],
+why:['抽搐 = severe → 3% saline 150 mL bolus','Urine Osm、Urine Na 高、euvolemic → SIADH','24 小時 ≤ 8–10 mEq/L，避免 ODS']}},
+
+{id:'N3',sp:'腎臟',dx:'Prerenal AKI（triple whammy）',setting:'病房（新入院）',pt:'78 歲女，48 kg',allergy:'NKDA',
+cc:'腹瀉 4 天、尿少',
+pi:['水瀉每天 6–8 次','吃不下，今天尿很少','膝痛持續吃止痛藥'],
+pmh:['HTN','DM','CKD 3a（baseline Cr 1.2）'],meds:['Ramipril 5 mg QD','Metformin 500 mg BID','Celecoxib 200 mg QD','Furosemide 20 mg QD'],
+vs:[['BT','37.2'],['HR','108'],['RR','18'],['BP','98/60（平常 140/80）'],['SpO2','97% RA']],
+pe:['Dry tongue，poor skin turgor','Lungs clear，no edema'],
+labs:[['Cr','3.4','H'],['BUN','72','H'],['K','5.6','H'],['HCO3','17','L'],['Urine Na','12','L'],['FENa','0.4%','L']],
+img:['CXR：clear'],
+task:'請開立入院醫囑',
+ans:{imp:'Prerenal AKI：腹瀉脫水＋ACEi＋NSAID＋diuretic → 補液、停腎毒藥物',
+orders:[
+{c:'輸液',t:'NS／LR 500 mL bolus，之後 80–100 mL/hr 依 volume 調整',w:2,k:/saline|\bns\b|lactated|ringer|\blr\b|bolus/i},
+{c:'藥物',t:'停 Ramipril、Celecoxib、Furosemide',w:2,k:/(hold|stop|停|d\/c|discontinue).{0,25}(ramipril|acei|\bace\b|celecoxib|nsaid|furosemide|diuretic)|(ramipril|acei|celecoxib|nsaid|furosemide|diuretic).{0,20}(hold|stop|停|d\/c|discontinue)/i},
+{c:'藥物',t:'停 Metformin，改 insulin sliding scale',w:2,k:/(hold|stop|停|d\/c|discontinue).{0,20}metformin|metformin.{0,20}(hold|stop|停|d\/c|discontinue)|insulin|sliding/i},
+{c:'護理',t:'I/O、urine output、BW QD',w:2,k:/i\/?o\b|intake|urine output|尿量|輸出入/i},
+{c:'檢驗',t:'BUN/Cr、K、VBG f/u',w:1,k:/\bbun\b|\bcr\b|creatinine|\bk\b|electrolyte|\bvbg\b/i},
+{c:'影像',t:'Renal sonography（排除 obstruction）',w:1,k:/sono|ultrasound|超音波|echo/i},
+{c:'檢驗',t:'Stool routine／culture（± C. difficile）',w:1,k:/stool|糞便|difficile/i},
+{c:'飲食',t:'Low potassium diet',w:1,k:/low k|low potassium|低鉀|renal diet/i}],
+danger:[{k:/ketorolac|ibuprofen|diclofenac|celecoxib|naproxen|nsaid/i,why:'NSAID 腎毒性'},
+{c:'影像',k:/contrast|顯影|\bcta\b/i,why:'AKI 避免不必要顯影劑'},
+{k:/furosemide|lasix/i,why:'脫水時給利尿劑加重 AKI'},
+{k:/kcl|potassium chloride/i,why:'已 hyperkalemia'}],
+why:['FENa < 1%、Urine Na 低、脫水 → prerenal','Triple whammy：ACEi＋NSAID＋diuretic','補液、停藥、腎劑量調整']}},
+
+{id:'N4',sp:'腎臟',dx:'Thyrotoxic periodic paralysis',setting:'急診',pt:'28 歲男，68 kg',allergy:'NKDA',
+cc:'早上起床雙腳無法動',
+pi:['前晚大量澱粉＋含糖飲料宵夜','今晨四肢無力，下肢為主','2 個月體重 −5 kg、怕熱、手抖','無腹瀉嘔吐、無利尿劑'],
+pmh:['無'],meds:['無'],
+vs:[['BT','37.1'],['HR','118'],['RR','18'],['BP','138/70'],['SpO2','98% RA']],
+pe:['Fine tremor，warm moist skin','Diffuse goiter','Power：upper 4/5、lower 2/5，DTR↓'],
+labs:[['K','1.9','L'],['Mg','1.9',''],['Phosphate','1.8','L'],['CK','380','H'],['Urine K/Cr','1.2 mEq/mmol（低）','']],
+img:['EKG：sinus tachy、U wave'],
+task:'請開立急診醫囑',
+ans:{imp:'TPP（K 往細胞內 shift，非流失）→ propranolol＋小劑量補 K，小心 rebound hyperK',
+orders:[
+{c:'藥物',t:'Propranolol 40 mg PO Q6H（1–2 mg/kg/day）',w:2,k:/propranolol|inderal/i},
+{c:'藥物',t:'KCl 小劑量：IV ≤ 10 mEq/hr in NS（總量 < 50–90 mEq）或口服',w:2,k:/kcl|potassium|鉀/i},
+{c:'檢驗',t:'K f/u Q1–2H（rebound hyperK）',w:2,k:/\bk\b|potassium|鉀|electrolyte/i},
+{c:'檢驗',t:'TSH、free T4、T3',w:2,k:/tsh|\bt4\b|\bt3\b|thyroid|甲狀腺/i},
+{c:'護理',t:'Monitor EKG',w:1,k:/monitor|監測/i},
+{c:'會診',t:'內分泌科（Graves’ disease）',w:1,k:/內分泌|endocrin|新陳代謝|\bmeta\b/i},
+{c:'檢驗',t:'Mg、Phosphate、CK',w:1,k:/\bmg\b|magnesium|phosph|\bck\b/i}],
+danger:[{c:'輸液',k:/\bd5|dextrose|葡萄糖|taita/i,why:'含糖溶液刺激 insulin，K 更往細胞內'},
+{k:/kcl.{0,10}(push|iv st)|(push).{0,10}kcl/i,why:'KCl 不可 IV push'},
+{k:/insulin/i,why:'加重 K shift'}],
+why:['年輕男性＋甲亢症狀＋高碳水後無力 → TPP','Urine K 低 = shift，補太多會 rebound','Non-selective beta-blocker 是治療核心']}},
+
+{id:'N5',sp:'腎臟',dx:'Hypercalcemia of malignancy（PTHrP）',setting:'病房（新入院）',pt:'68 歲男，60 kg',allergy:'NKDA',
+cc:'倦怠、口渴、便秘 1 週',
+pi:['多尿口渴、便秘','近 2 天嗜睡','3 個月體重 −6 kg、骨頭痛','自行吃鈣片與維生素 D'],
+pmh:['Squamous cell lung cancer（新診斷）','HTN'],meds:['Hydrochlorothiazide 25 mg QD','Calcium carbonate 500 mg BID','Vitamin D3 1000 IU QD'],
+vs:[['BT','36.8'],['HR','104'],['RR','18'],['BP','104/66'],['SpO2','96% RA']],
+pe:['Drowsy，oriented ×2','Dry mucosa'],
+labs:[['Ca','14.6','H'],['Albumin','3.4',''],['Cr','1.6（baseline 1.0）','H'],['Na','146','H'],['iPTH','8 pg/mL','L']],
+img:['EKG：short QT','CXR：right hilar mass'],
+task:'請開立入院醫囑',
+ans:{imp:'Severe hypercalcemia of malignancy（iPTH 抑制）＋AKI → NS、calcitonin、bisphosphonate、停鈣與 thiazide',
+orders:[
+{c:'輸液',t:'Normal saline 200–300 mL/hr，UO 100–150 mL/hr',w:2,k:/saline|\bns\b|0\.9/i},
+{c:'藥物',t:'Calcitonin 4 IU/kg SC/IM Q12H',w:2,k:/calcitonin|miacalcic/i},
+{c:'藥物',t:'Zoledronic acid（Cr 1.6 減量約 3.5 mg）IV over ≥ 15 min（或 Pamidronate）',w:2,k:/zoledron|zometa|aclasta|pamidronate|aredia|bisphosphonate|denosumab|xgeva/i},
+{c:'藥物',t:'停 HCTZ、Calcium carbonate、Vitamin D',w:2,k:/(hold|stop|停|d\/c|discontinue).{0,25}(hctz|thiazide|calcium|vit|鈣)|(hctz|thiazide|calcium carbonate|vitamin d).{0,20}(hold|stop|停|d\/c|discontinue)/i},
+{c:'檢驗',t:'Ca（ionized）、Cr、electrolytes Q12H',w:1,k:/\bca\b|calcium|鈣|ionized|electrolyte/i},
+{c:'檢驗',t:'PTHrP、25-OH vitamin D',w:1,k:/pthrp|pth.?rp|vitamin d|25.?oh/i},
+{c:'護理',t:'I/O record',w:1,k:/i\/?o\b|intake|urine output|輸出入/i},
+{c:'會診',t:'腫瘤科',w:1,k:/腫瘤|oncolog|血腫|hemato/i}],
+danger:[{k:/furosemide|lasix/i,why:'補足容積前不常規給 loop diuretic'},
+{k:/hydrochlorothiazide|hctz|thiazide/i,why:'Thiazide 減少尿鈣排出'},
+{k:/calcium carbonate|calcium gluconate|caco3/i,why:'不可再補鈣'}],
+why:['Ca > 14＋意識改變 = severe','NS 第一步；calcitonin 快但短效、bisphosphonate 慢但持久','iPTH 低 → PTHrP（肺 SCC）']}}
+];
+
+</script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const DL={
+ drug:['Ceftriaxone','Cefazolin','Piperacillin/tazobactam','Meropenem','Vancomycin','Levofloxacin','Amoxicillin/clavulanate','Metronidazole','Acetaminophen','Morphine','Ketorolac','Pantoprazole','Esomeprazole','Ondansetron','Metoclopramide','Furosemide','Regular insulin','Insulin glargine','Heparin','Enoxaparin','Aspirin','Clopidogrel','Atorvastatin','Norepinephrine','Dopamine','Nitroglycerin','Amiodarone','Diltiazem','Labetalol','Nicardipine','Potassium chloride','Calcium gluconate','Magnesium sulfate','Sodium bicarbonate','Methylprednisolone','Hydrocortisone','Dexamethasone','Salbutamol','Ipratropium','Lorazepam','Haloperidol','Levetiracetam','Octreotide','Terlipressin','Vitamin K','Thiamine','Lactulose','Mannitol','Tranexamic acid'],
+ fluid:['Normal saline 0.9%','Lactated Ringer\'s','D5W','D5S (5% dextrose in saline)','D5 1/2S','0.45% saline','D10W','D50W','3% saline','Taita No.1','Taita No.5','Albumin 20%'],
+ lab:['CBC/DC','BUN/Cr','Na/K/Cl','Ca/Mg/P','AST/ALT/T-bil','Albumin','Glucose','HbA1c','ABG','VBG','Lactate','CRP','Procalcitonin','Troponin I','CK/CK-MB','NT-proBNP','PT/INR, aPTT','D-dimer','Fibrinogen','Lipase','Amylase','Ammonia','Blood culture x2','Urine culture','Sputum culture','U/A','Urine Na/Osm','Serum Osm','Ketone (β-hydroxybutyrate)','TSH/free T4','Type & screen','Crossmatch','Pregnancy test'],
+ img:['EKG','CXR (PA)','CXR (portable)','KUB','Abdominal sono','Bedside POCUS','Echocardiography','CT brain without contrast','CT chest with contrast','CTPA','CT abdomen/pelvis with contrast','MRI brain','Panendoscopy (EGD)','Colonoscopy','Doppler sono (lower limb)','EEG'],
+ nurse:['V/S Q4H','V/S Q1H','Monitor EKG + SpO2','I/O record','Body weight QD','Finger sugar AC & HS','Finger sugar Q4H','O2 nasal cannula 2–3 L/min','Venturi mask FiO2 35%','Non-rebreathing mask','Bed rest','Fall precaution','Aspiration precaution','Head elevation 30°','Foley insertion','NG tube insertion','NG decompression','Contact isolation','Droplet isolation','Seizure precaution','Neuro sign Q1H','Pressure injury prevention'],
+ consult:['會診 心臟科','會診 腸胃科','會診 腎臟科','會診 感染科','會診 一般外科','會診 神經內科','會診 營養師','會診 復健科','會診 社工','Central venous catheter','Arterial line','Thoracentesis','Paracentesis','Lumbar puncture','Hemodialysis','Endotracheal intubation','DNR 討論']
+};
+const FREQ=['STAT','ST (once)','QD','BID','TID','QID','Q4H','Q6H','Q8H','Q12H','Q24H','QOD','HS','AC','PC','PRN','Continuous'];
+const CATS=[
+ {k:'藥物',f:[['名稱','text','drug',1],['劑量','text','','例 1 g'],['途徑','sel',['IV','PO','IM','SC','SL','INH','PR','Topical','NG']],['頻次','sel',FREQ],['療程／備註','text','','例 x7d、PRN for pain']]},
+ {k:'輸液',f:[['種類','text','fluid',1],['速率','text','','例 80 mL/hr'],['總量／Bolus','text','','例 500 mL in 30 min'],['添加','text','','例 KCl 20 mEq/L'],['備註','text','','']]},
+ {k:'輸血',f:[['製品','sel',['pRBC','Leukocyte-poor RBC','Irradiated RBC','FFP','Platelet（Apheresis）','Platelet（Pooled）','Cryoprecipitate','Albumin','IVIG']],['量','text','','例 2 U'],['輸注速度','text','','例 each over 2–3 hr'],['前置用藥','text','','例 Diphenhydramine'],['備註','text','','例 f/u Hb after transfusion']]},
+ {k:'飲食',f:[['種類','sel',['NPO','NPO except meds','Regular diet','Soft diet','Full liquid','Clear liquid','DM diet','Low salt diet','Renal diet','Low fat diet','Low protein diet','Fluid restriction','Tube feeding','TPN']],['熱量／規格','text','','例 1800 kcal/day'],['備註','text','','例 限水 1000 mL/day']]},
+ {k:'檢驗',f:[['項目','text','lab',1],['時機','sel',['STAT','Routine','Next AM','Q6H','Q12H','QD','f/u after treatment']],['備註','text','','']]},
+ {k:'影像',f:[['項目','text','img',1],['時機','sel',['STAT','Routine','Next AM','Arrange OPD']],['備註','text','','例 r/o pneumoperitoneum']]},
+ {k:'護理',f:[['項目','text','nurse',1],['備註','text','','例 notify MD if SBP<90']]},
+ {k:'會診',f:[['項目','text','consult',1],['理由／備註','text','','']]},
+ {k:'其他',f:[['內容','text','',1]]}
+];
+
+const SPS=['全部','心臟','胸腔','消化','腎臟'];
+let sp=LS.get('csimo.sp','全部'),cur=null,orders=[],tab=0,editIdx=null,over=new Set(),res=LS.get('csimo.res',{});
+
+/* ---------- picker ---------- */
+const pool=()=>CASES.filter(c=>sp==='全部'||c.sp===sp);
+function renderPick(){
+  $('#chips').innerHTML=SPS.map(s=>`<button aria-pressed="${s===sp}" data-s="${s}">${s}</button>`).join('');
+  $('#pick').innerHTML=pool().map(c=>{const r=res[c.id];return `<option value="${c.id}"${cur&&c.id===cur.id?' selected':''}>${r?'✓ ':''}${c.id}・${esc(c.setting)}・${esc(c.cc)}${r?`（最佳 ${r.best}）`:''}</option>`}).join('');
+  const P=pool(),done=P.filter(c=>res[c.id]).length;
+  $('#prog').innerHTML=`已完成 ${done} / ${P.length} 題<i><b style="width:${P.length?done/P.length*100:0}%"></b></i>`;
+}
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sp=b.dataset.s;LS.set('csimo.sp',sp);renderPick();if(!cur||(sp!=='全部'&&cur.sp!==sp))load(pool()[0].id)});
+$('#pick').addEventListener('change',e=>load(e.target.value));
+$('#b-rand').addEventListener('click',()=>{const P=pool().filter(c=>!cur||c.id!==cur.id),U=P.filter(c=>!res[c.id]),L=U.length?U:P;load(L[Math.floor(Math.random()*L.length)].id)});
+
+/* ---------- case ---------- */
+const list=(t,a)=>a&&a.length?`<div class="sec">${t}</div><ul>${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'';
+function renderCase(){
+  const c=cur;
+  $('#chart').innerHTML=`<h2><span>${esc(c.setting)}</span><span class="tag">${esc(c.sp)}・${c.id}</span></h2>
+  <div class="pt"><span>${esc(c.pt)}</span><span class="${c.allergy==='NKDA'?'':'al'}">過敏：${esc(c.allergy)}</span></div>
+  <div class="sec">Chief complaint</div><p>${esc(c.cc)}</p>
+  ${list('Present illness',c.pi)}${list('Past history',c.pmh)}${list('Medications',c.meds)}
+  <div class="sec">Vital signs</div><div class="vs">${c.vs.map(v=>`<div><b>${esc(v[0])}</b>${esc(v[1])}</div>`).join('')}</div>
+  ${list('Physical examination',c.pe)}
+  ${c.labs.length?`<div class="sec">Laboratory</div><table>${c.labs.map(l=>`<tr><td>${esc(l[0])}</td><td class="${l[2]}">${esc(l[1])} ${l[2]?esc(l[2]):''}</td></tr>`).join('')}</table>`:''}
+  ${list('Imaging／其他',c.img)}
+  <div class="task">任務：${esc(c.task)}</div>`;
+}
+function load(id){
+  cur=CASES.find(c=>c.id===id)||CASES[0];
+  orders=LS.get('csimo.draft.'+cur.id,[]);over=new Set();undo=null;editIdx=null;tab=0;
+  LS.set('csimo.last',cur.id);
+  renderCase();renderTabs();renderForm();renderList();renderPick();
+  $('#fb').classList.remove('on');
+  if(window.scrollY>200)$('#chart').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+/* ---------- order form ---------- */
+function renderTabs(){$('#tabs').innerHTML=CATS.map((c,i)=>`<button role="tab" aria-selected="${i===tab}" data-i="${i}">${c.k}</button>`).join('')}
+function renderForm(vals){
+  const c=CATS[tab];
+  $('#of').innerHTML=c.f.map((f,j)=>{
+    const id='f'+j,v=esc(vals?.[f[0]]||'');
+    const wide=c.k==='其他'||f[0].includes('備註')&&c.f.length<4?' wide':'';
+    if(f[1]==='sel')return `<div class="${wide}"><label for="${id}">${f[0]}</label><select id="${id}" data-n="${esc(f[0])}"><option value=""></option>${f[2].map(o=>`<option${o===vals?.[f[0]]?' selected':''}>${esc(o)}</option>`).join('')}</select></div>`;
+    const dl=f[2]?` list="dl-${f[2]}"`:'';
+    return `<div class="${wide}"><label for="${id}">${f[0]}${f[3]===1?' *':''}</label><input id="${id}" data-n="${esc(f[0])}"${dl} value="${v}" placeholder="${f[3]&&f[3]!==1?esc(f[3]):''}" autocomplete="off"></div>`;
+  }).join('')+`<div class="act wide"><button class="blue" type="submit" style="flex:1">${editIdx!==null?'更新這條醫囑':'加入醫囑'}</button>${editIdx!==null?'<button type="button" id="b-cancel">取消</button>':''}</div>`;
+}
+document.body.insertAdjacentHTML('beforeend',Object.entries(DL).map(([k,a])=>`<datalist id="dl-${k}">${a.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`).join(''));
+const otext=o=>o.raw?o.raw:Object.entries(o.f).filter(([,v])=>v).map(([k,v])=>/備註|療程|理由/.test(k)?`(${v})`:k==='添加'?`+ ${v}`:k==='前置用藥'?`premed: ${v}`:v).join(' ');
+function renderList(){
+  $('#cnt').textContent=orders.length;
+  $('#list').innerHTML=orders.length?orders.map((o,i)=>`<div class="ord"><span class="c c-${esc(o.cat)}">${esc(o.cat)}</span><span class="t">${esc(otext(o))}</span><span class="k"><button data-e="${i}" aria-label="修改">改</button><button data-d="${i}" aria-label="刪除">刪</button></span></div>`).join(''):'<div class="ord"><span></span><span class="t muted">尚未開立任何醫囑</span><span></span></div>';
+  $('#b-sub').disabled=!orders.length;
+  if(cur)LS.set('csimo.draft.'+cur.id,orders);
+}
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tab=+b.dataset.i;editIdx=null;renderTabs();renderForm()});
+$('#of').addEventListener('submit',e=>{
+  e.preventDefault();const c=CATS[tab],f={};
+  $('#of').querySelectorAll('[data-n]').forEach(el=>f[el.dataset.n]=el.value.trim());
+  const req=c.f.find(x=>x[3]===1);
+  if(req&&!f[req[0]]){$('#of').querySelector('[data-n]').focus();return}
+  if(!Object.values(f).some(Boolean))return;
+  const o={cat:c.k,f};
+  if(c.k==='其他'){o.raw=f['內容'];o.f={}}
+  if(editIdx!==null){orders[editIdx]=o;editIdx=null}else orders.push(o);
+  renderForm();renderList();$('#of').querySelector('input,select')?.focus();
+});
+$('#of').addEventListener('click',e=>{if(e.target.id==='b-cancel'){editIdx=null;renderForm()}});
+$('#list').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.d!==undefined){orders.splice(+b.dataset.d,1);if(editIdx!==null){editIdx=null;renderForm()}renderList()}
+  if(b.dataset.e!==undefined){const i=+b.dataset.e,o=orders[i];if(o.raw){$('#quick').value=o.raw;orders.splice(i,1);renderList();$('#quick').focus();return}tab=CATS.findIndex(c=>c.k===o.cat);editIdx=i;renderTabs();renderForm(o.f)}
+});
+function addQuick(){const v=$('#quick').value.trim();if(!v)return;orders.push({cat:'其他',raw:v,f:{}});$('#quick').value='';renderList()}
+$('#b-quick').addEventListener('click',addQuick);
+$('#quick').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addQuick()}});
+let undo=null,undoT=0;
+$('#b-clear').addEventListener('click',()=>{
+  const b=$('#b-clear');clearTimeout(undoT);
+  if(undo){orders=undo;undo=null;b.textContent='全部清除';renderList();return}
+  if(!orders.length)return;
+  undo=orders;orders=[];renderList();b.textContent='復原';
+  undoT=setTimeout(()=>{undo=null;b.textContent='全部清除'},6000);
+});
+
+const CORD=['藥物','輸液','輸血','飲食','檢驗','影像','護理','會診','其他'];const crank=c=>{const i=CORD.indexOf(c);return i<0?99:i};
+/* ---------- grading ---------- */
+/* 臨床常見縮寫、商品名：比對前先補上正式名稱，免得寫法不同就被判遺漏 */
+const SYN=[[/\bca\.?\s*(gluconate|glu\b)|\bcagl/i,'calcium gluconate'],[/\bcacl2?\b/i,'calcium chloride'],
+ [/\bR\.?I\.?\b|\bRI\d|regular\b|humulin|actrapid/i,'regular insulin'],[/\bd50w?\b|\bd10w?\b|dextrose|\b50%\s*(glucose|gw)\b|\bgw\b/i,'glucose dextrose'],
+ [/cardiac enzymes?|\bce\b|\btni\b|\bhs-?tn/i,'troponin ck-mb'],[/\bbcs\b|electrolytes?|電解質|\bna\/k\b|\bk\s*(f\/u|recheck|q\d)|f\/u\s*k\b|recheck\s*k\b/i,'electrolyte potassium sugar'],
+ [/\blasix\b|\bfurosemide\b/i,'furosemide lasix'],[/\bppi\b/i,'ppi pantoprazole esomeprazole omeprazole'],
+ [/\bkcl\b/i,'potassium chloride'],[/\bntg\b/i,'nitroglycerin'],[/\babg\b/i,'abg arterial blood gas'],
+ [/\bcxr\b/i,'chest x-ray cxr'],[/\bekg\b|\becg\b/i,'ekg ecg'],[/\bo2\b|oxygen|nasal cannula|\bnc\b/i,'oxygen o2']];
+const norm=t=>{let x=String(t||'');for(const [re,add] of SYN)if(re.test(x))x+=' '+add;return x};
+function grade(){
+  const T=orders.map((o,i)=>({o,i,s:o.cat+' '+norm(otext(o))}));
+  const used=new Set();
+  const items=cur.ans.orders.map((a,i)=>{const by=T.filter(t=>a.k.test(t.s));by.forEach(t=>used.add(t.i));return {a,i,hit:by.length>0||over.has(i),manual:!by.length&&over.has(i)}});
+  const dangers=[];
+  (cur.ans.danger||[]).forEach(d=>{const t=T.find(t=>!STOP.test(t.s)&&(!d.c||t.o.cat===d.c)&&d.k.test(t.s));if(t){dangers.push({d,t});used.add(t.i)}});
+  const tot=items.reduce((s,x)=>s+x.a.w,0),got=items.filter(x=>x.hit).reduce((s,x)=>s+x.a.w,0);
+  const score=Math.max(0,Math.round(got/tot*100)-15*dangers.length);
+  return {items,dangers,extra:T.filter(t=>!used.has(t.i)),score};
+}
+function renderFb(){
+  const g=grade(),c=cur,sc=g.score;
+  const col=sc>=80?'var(--ok)':sc>=60?'var(--warn)':'var(--red)';
+  const byC=(x,y)=>crank(x.a.c)-crank(y.a.c)||x.i-y.i;const miss=g.items.filter(x=>!x.hit).sort(byC),hit=g.items.filter(x=>x.hit).sort(byC);
+  const crit=x=>x.a.w>1?'<span class="crit">必要</span>':'';
+  const verdict=g.dangers.length?'有危險醫囑，先看紅色區塊':miss.some(x=>x.a.w>1)?'漏了關鍵處置':miss.length?'關鍵都有，細節可再補':'完整！';
+  $('#fb').innerHTML=`<h2>對答案 <span class="muted small">${c.id}</span></h2>
+  <div class="fbtop"><div class="ring" style="--p:${sc};--sc:${col}"><div>${sc}</div></div>
+  <div><p style="margin:0 0 6px;font-size:18px;font-weight:600">${verdict}</p><div class="dx">診斷<b>${esc(c.dx)}</b></div><p class="small" style="margin:6px 0 0">${esc(c.ans.imp)}</p></div></div>
+  <div class="cols">
+   ${g.dangers.length?`<div class="box d"><h3>危險醫囑（每條 −15）</h3><ul>${g.dangers.map(x=>`<li><b>${esc(otext(x.t.o))}</b><span class="why">${esc(x.d.why)}</span></li>`).join('')}</ul></div>`:''}
+   ${miss.length?`<div class="box m"><h3>遺漏</h3><ul>${miss.map(x=>`<li>${crit(x)}${esc(x.a.t)}<button data-ov="${x.i}">我有開</button></li>`).join('')}</ul></div>`:''}
+   ${hit.length?`<div class="box g"><h3>有開到</h3><ul>${hit.map(x=>`<li>${crit(x)}${esc(x.a.t.split('（')[0])}${x.manual?` <span class="small muted">（自評）</span><button data-un="${x.i}">取消</button>`:''}</li>`).join('')}</ul></div>`:''}
+   ${g.extra.length?`<div class="box b"><h3>答案外的醫囑</h3><ul>${g.extra.map(t=>`<li>${esc(otext(t.o))}</li>`).join('')}</ul><span class="why">不扣分，自行檢視是否必要</span></div>`:''}
+  </div>
+  <div class="box b" style="margin-top:12px"><h3>重點</h3><ul>${c.ans.why.map(w=>`<li>${esc(w)}</li>`).join('')}</ul></div>
+  <details class="ans" open><summary>標準答案（${c.ans.orders.length} 條，依類別）</summary>
+  <div class="sheet" style="margin-top:0">${c.ans.orders.map((a,i)=>({a,i})).sort((x,y)=>crank(x.a.c)-crank(y.a.c)||x.i-y.i).map(({a,i})=>`<div class="ord"><span class="c c-${esc(a.c)}">${esc(a.c)}</span><span class="t">${crit({a})}${esc(a.t)}</span><span class="${g.items[i].hit?'ok':'no'}">${g.items[i].hit?'✓':'—'}</span></div>`).join('')}</div></details>
+  <div class="next"><button id="b-redo">清空重做</button><button class="pri" id="b-next">下一題</button></div>`;
+  $('#fb').classList.add('on');
+  const r=res[c.id]||{best:0};res[c.id]={best:Math.max(r.best,sc),last:sc,t:Date.now()};LS.set('csimo.res',res);renderPick();
+}
+$('#b-sub').addEventListener('click',()=>{over=new Set();renderFb();$('#fb').scrollIntoView({behavior:'smooth',block:'start'})});
+$('#fb').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.ov!==undefined){over.add(+b.dataset.ov);renderFb()}
+  if(b.dataset.un!==undefined){over.delete(+b.dataset.un);renderFb()}
+  if(b.id==='b-redo'){orders=[];renderList();$('#fb').classList.remove('on');$('#chart').scrollIntoView({behavior:'smooth'})}
+  if(b.id==='b-next'){const P=pool(),i=P.findIndex(c=>c.id===cur.id);const U=P.filter((c,j)=>j>i&&!res[c.id]).concat(P.filter(c=>!res[c.id]&&c.id!==cur.id));load((U[0]||P[(i+1)%P.length]).id)}
+});
+
+if(sp!=='全部'&&!SPS.includes(sp))sp='全部';
+const last=LS.get('csimo.last',null);
+load(last&&CASES.some(c=>c.id===last&&(sp==='全部'||c.sp===sp))?last:pool()[0].id);
+}
+
+</script>
+<!-- hub-2026-12 --><script src="../shared/hub.js" defer></script>
+</body>
+</html>

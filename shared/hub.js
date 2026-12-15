@@ -6,7 +6,7 @@
   const KB = BASE.pathname.endsWith('/static/') ? new URL('../', BASE) : BASE;
   const IX = BASE.pathname.endsWith('/static/') ? 'index.html' : '';   // 本機伺服器不接受資料夾網址，要寫到 index.html
   const SITES = [['kb', '知識庫', KB.href], ['calc', '計算機', BASE.href + 'medcalc/' + IX], ['ekg', 'EKG判讀', BASE.href + 'ekg/' + IX],
-    ['drug', '藥物索引', BASE.href + 'drugs/' + IX], ['pt', '臨床模擬', 'https://claude.ai/artifact/DY4s3GKgn6JGCyeSBtQSFR']];
+    ['drug', '藥物索引', BASE.href + 'drugs/' + IX], ['pt', '臨床模擬', BASE.href + 'sim/' + IX]];
   const here = (SITES.slice(1).find(s => location.pathname.startsWith(new URL(s[2]).pathname.replace(/index\.html$/, ''))) || SITES[0])[0];
   const TAG = { kb: '知識庫', calc: '計算機', ekg: 'EKG', drug: '藥物' };
   const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = new URL('hub.css', me).href; document.head.appendChild(css);
