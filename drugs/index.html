@@ -77,12 +77,12 @@ details.dsec>summary b{font-size:17px}
 details.dsec>summary small{color:var(--muted);font-size:13px}
 details.dsec>summary a{margin-left:auto;font-size:13px}
 details.dsec>.refs{padding:0 14px 10px}
-.dlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin:12px 0 20px}
-.dlist .ditem{display:flex;align-items:baseline;gap:8px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:inherit;text-decoration:none}
+.dlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--dw,220px),1fr));gap:8px;margin:12px 0 20px}
+.dlist .ditem{white-space:nowrap;min-width:0;display:flex;align-items:baseline;gap:8px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:inherit;text-decoration:none}
 .dlist .ditem:hover{border-color:var(--accent)}
 .dlist .ditem b{font-size:16px}
 .dlist .ditem small{color:var(--muted);font-size:12.5px}
-.dlist .ditem .go{margin-left:auto;color:var(--muted)}
+.dlist .ditem .go{margin-left:auto;padding-left:6px;color:var(--muted)}
 .grp{margin:12px 0 4px}
 .tp{font-weight:700;font-size:15.5px}
 .tp small{font-weight:400;color:var(--muted);font-size:12.5px;margin-left:8px}
@@ -675,8 +675,10 @@ function showClass(key) {
   $('#view').innerHTML = `<h2 class="dn" style="--gc:${gc(c.group)}">${esc(c.name)}</h2>
     <div class="clsline"><span class="gtag" style="--gc:${gc(c.group)}">${esc(c.group)}</span> ${members.length} 種藥物</div>
     <div class="dlist">${members.map(d => `<a class="ditem" href="#d=${encodeURIComponent(d.name)}" data-go-drug="${esc(d.name)}"><b>${esc(cap(d.name))}</b><span class="go">›</span></a>`).join('')}</div>
-    ${doseTables(members)}`;
+`;
   bindView();
+  const dl = $('#view .dlist');
+  if (dl) { const w = Math.max(...[...dl.querySelectorAll('.ditem b')].map(b => b.scrollWidth)); dl.style.setProperty('--dw', Math.min(w + 60, dl.clientWidth) + 'px'); }
 }
 // 劑量一覽預設展開的上限：手機畫面窄，表格很佔空間，筆數少才展開
 const doseOpenMax = () => matchMedia('(max-width:860px)').matches ? 3 : 8;
