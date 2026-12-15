@@ -1660,6 +1660,23 @@ a.pass:hover .pass-go{text-decoration:underline;text-underline-offset:3px}
 /* 總覽等無側欄頁面：主欄置中，寬螢幕不再整片留白在右邊（2026-12-12） */
 body.no-aside main,html.boot-ov main{margin-inline:auto;width:100%}
 
+/* ── 途徑（claude.ai 上的 Artifact）：路線圖樣式，跟上面的入口證區隔 ── */
+.route-sec .route-hint{font-size:12.5px;color:var(--muted,#857a6c);font-weight:400;margin-left:10px}
+.route-line{position:relative;display:grid;gap:12px;padding:6px 0 4px 6px}
+.route-line::before{content:"";position:absolute;left:29px;top:30px;bottom:30px;border-left:2px dashed var(--line,#e6dccb)}
+.route{position:relative;display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:16px;align-items:center;padding:12px 18px 12px 0;border-radius:16px;color:inherit;text-decoration:none;transition:background .15s}
+.route:hover{background:color-mix(in srgb,var(--rc) 7%,transparent)}
+.route-dot{z-index:1;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--card,#fffdf8);color:var(--rc);border:2px solid var(--rc);box-shadow:0 0 0 5px var(--bg,#f6f1e7)}
+.route-dot svg{width:22px;height:22px}
+.route:hover .route-dot{background:var(--rc);color:#fff}
+.route-txt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.route-txt b{font-size:17px;font-weight:700}
+.route-txt b small{font-size:12px;font-weight:500;color:var(--rc);margin-left:8px;letter-spacing:.04em}
+.route-txt em{font-style:normal;font-size:13.5px;color:var(--muted,#857a6c);line-height:1.5}
+.route-go{font-size:13px;font-weight:600;color:var(--rc);white-space:nowrap;padding:6px 12px;border-radius:999px;border:1px solid color-mix(in srgb,var(--rc) 35%,transparent)}
+@media(max-width:600px){.route{grid-template-columns:44px minmax(0,1fr);padding-right:8px}.route-dot{width:44px;height:44px}.route-line::before{left:27px}.route-go{display:none}}
+@media(prefers-reduced-motion:reduce){.route{transition:none}}
+
 #aiBtn,#aiPanel,#pmTabBtn,#view-pubmed,#hlToolbar [data-askai],[data-askai-entry]{display:none!important}
 
 /* ── 公開版專用 ───────────────────────── */
@@ -1776,27 +1793,19 @@ body.guest #noteNew{display:none}
           </a>
         </div>
       </details>
-      <!-- 成品：放在 claude.ai 的 Artifact，只有擁有者登入 Claude 才打得開 -->
-      <details class="exam-rank other-sites" id="artSites" open>
-        <summary><b>成品</b></summary>
-        <div class="pass-grid">
-          <a class="pass" id="remoteCard" href="https://claude.ai/artifact/EkQ2YrjumoeRis3DgEErPw" target="_blank" rel="noopener" style="--pc:#2e5fa8">
-            <span class="pass-stub"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/><path d="M9 8h6M9 12h4"/></svg><i>NO.07</i></span>
-            <span class="pass-body">
-              <span class="pass-eyebrow">ACCESS PASS</span>
-              <span class="pass-name">知識庫遠端版<small>Remote</small></span>
-              <span class="pass-meta"><em>內容</em>任何裝置登入 Claude 就能畫記、改內文、加筆記，回 Mac 再同步</span>
-              <span class="pass-go">進入網站 ↗　claude.ai</span>
-            </span>
+      <!-- 途徑：放在 claude.ai 的 Artifact，只有擁有者登入 Claude 才打得開；做成路線圖樣式，跟上面的入口證區隔 -->
+      <details class="exam-rank route-sec" id="artSites" open>
+        <summary><b>途徑</b><span class="route-hint">登入 Claude 才打得開</span></summary>
+        <div class="route-line">
+          <a class="route" id="remoteCard" href="https://claude.ai/artifact/EkQ2YrjumoeRis3DgEErPw" target="_blank" rel="noopener" style="--rc:#2e5fa8">
+            <span class="route-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/><path d="M9 8h6M9 12h4"/></svg></span>
+            <span class="route-txt"><b>知識庫遠端版<small>Remote</small></b><em>任何裝置登入 Claude 就能畫記、改內文、加筆記，回 Mac 再同步</em></span>
+            <span class="route-go">claude.ai ↗</span>
           </a>
-          <a class="pass" id="ptListCard" href="https://claude.ai/artifact/KjtW583HGe2DEojeZqBrBC" target="_blank" rel="noopener" style="--pc:#8c2f22">
-            <span class="pass-stub"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v2h6V3"/><path d="M9 10h6M9 14h6M9 18h4"/></svg><i>NO.08</i></span>
-            <span class="pass-body">
-              <span class="pass-eyebrow">ACCESS PASS</span>
-              <span class="pass-name">病人清單<small>Patient List</small></span>
-              <span class="pass-meta"><em>內容</em>住院病人管理、Lab、用藥與管路歷程、自動產生 hospital course</span>
-              <span class="pass-go">進入網站 ↗　claude.ai</span>
-            </span>
+          <a class="route" id="ptListCard" href="https://claude.ai/artifact/KjtW583HGe2DEojeZqBrBC" target="_blank" rel="noopener" style="--rc:#8c2f22">
+            <span class="route-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v2h6V3"/><path d="M9 10h6M9 14h6M9 18h4"/></svg></span>
+            <span class="route-txt"><b>病人清單<small>Patient List</small></b><em>住院病人管理、Lab、用藥與管路歷程、自動產生 hospital course</em></span>
+            <span class="route-go">claude.ai ↗</span>
           </a>
         </div>
       </details>
