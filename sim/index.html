@@ -133,7 +133,6 @@ td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left;vertical-
 .next{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.next button{flex:1}
 </style>
 <section class="card fb" id="fb" aria-label="對答案結果"></section>
-<p class="muted small" style="margin-top:16px">題目與標準答案供教學練習，採關鍵字比對評分；寫法不同被判為遺漏時，可按「我有開」自行修正。劑量與處置請以院內規範、仿單與上級醫師指示為準。</p>
 </main>
 
 <script>
@@ -743,8 +742,8 @@ function renderFb(){
   <div><p style="margin:0 0 6px;font-size:18px;font-weight:600">${verdict}</p><div class="dx">診斷<b>${esc(c.dx)}</b></div><p class="small" style="margin:6px 0 0">${esc(c.ans.imp)}</p></div></div>
   <div class="cols">
    ${g.dangers.length?`<div class="box d"><h3>危險醫囑（每條 −15）</h3><ul>${g.dangers.map(x=>`<li><b>${esc(otext(x.t.o))}</b><span class="why">${esc(x.d.why)}</span></li>`).join('')}</ul></div>`:''}
-   ${miss.length?`<div class="box m"><h3>遺漏</h3><ul>${miss.map(x=>`<li>${crit(x)}${esc(x.a.t)}<button data-ov="${x.i}">我有開</button></li>`).join('')}</ul></div>`:''}
-   ${hit.length?`<div class="box g"><h3>有開到</h3><ul>${hit.map(x=>`<li>${crit(x)}${esc(x.a.t.split('（')[0])}${x.manual?` <span class="small muted">（自評）</span><button data-un="${x.i}">取消</button>`:''}</li>`).join('')}</ul></div>`:''}
+   ${miss.length?`<div class="box m"><h3>遺漏</h3><ul>${miss.map(x=>`<li>${crit(x)}${esc(x.a.t)}</li>`).join('')}</ul></div>`:''}
+   ${hit.length?`<div class="box g"><h3>有開到</h3><ul>${hit.map(x=>`<li>${crit(x)}${esc(x.a.t.split('（')[0])}</li>`).join('')}</ul></div>`:''}
    ${g.extra.length?`<div class="box b"><h3>答案外的醫囑</h3><ul>${g.extra.map(t=>`<li>${esc(otext(t.o))}</li>`).join('')}</ul><span class="why">不扣分，自行檢視是否必要</span></div>`:''}
   </div>
   <div class="box b" style="margin-top:12px"><h3>重點</h3><ul>${c.ans.why.map(w=>`<li>${esc(w)}</li>`).join('')}</ul></div>
@@ -757,8 +756,6 @@ function renderFb(){
 $('#b-sub').addEventListener('click',()=>{over=new Set();renderFb();$('#fb').scrollIntoView({behavior:'smooth',block:'start'})});
 $('#fb').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.ov!==undefined){over.add(+b.dataset.ov);renderFb()}
-  if(b.dataset.un!==undefined){over.delete(+b.dataset.un);renderFb()}
   if(b.id==='b-redo'){orders=[];renderList();$('#fb').classList.remove('on');$('#chart').scrollIntoView({behavior:'smooth'})}
   if(b.id==='b-next'){const P=pool(),i=P.findIndex(c=>c.id===cur.id);const U=P.filter((c,j)=>j>i&&!res[c.id]).concat(P.filter(c=>!res[c.id]&&c.id!==cur.id));load((U[0]||P[(i+1)%P.length]).id)}
 });
