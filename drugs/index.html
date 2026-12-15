@@ -146,9 +146,11 @@ table.dose tr[data-href]:hover td{background:var(--row)}
 .list .gblk button .cn{overflow:hidden;text-overflow:ellipsis;min-width:0}
 small.np{font-size:.8em;font-weight:500;color:var(--muted);margin-left:1px}
 .list small.np{font-size:.74em;letter-spacing:-.01em}
-.ggrid{display:flex;flex-wrap:wrap;gap:10px}
-.ggrid button{white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
-.ggrid button b{display:inline}
+.ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(var(--cw,220px),100%),1fr));gap:10px}
+.ggrid button{white-space:nowrap;min-width:0;overflow:hidden;display:flex;flex-direction:column;justify-content:center;min-height:var(--ch,auto)}
+.ggrid button b{display:block}
+.ggrid button small.np{display:inline;margin-left:4px}
+@media (max-width:700px){.ggrid button small.np{display:none}.ggrid button{padding:8px 10px;font-size:14.5px}}
 /* 收合把手放大 */
 .gh.fold{gap:8px}
 .gh.fold::before{font-size:15px;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;
@@ -343,6 +345,7 @@ function toggleGroup(g, where, h) {
   set.has(g) ? set.delete(g) : set.add(g);
   try { localStorage.setItem(SHUT_KEY[where], JSON.stringify([...set])); } catch (e) { }
   h.parentNode.classList.toggle('shut', set.has(g));
+  if (where === 'home') sizeHome();
 }
 const topic = id => D.topics[id] || null;
 const pageName = id => D.pages[id] || '';
@@ -515,7 +518,24 @@ function home() {
     }).join('')}`;
   $('#view').querySelectorAll('[data-cls]').forEach(b => b.onclick = () => go('c', b.dataset.cls));
   $('#view').querySelectorAll('.gh.fold').forEach(h => h.onclick = () => toggleGroup(h.dataset.g, 'home', h));
+  sizeHome();
 }
+// 首頁類別按鈕：全部同寬同高（寬度照最長的類別名，括號說明另起一行）
+function sizeHome() {
+  // 同一大類的按鈕同寬同高：寬度照該類最長的名稱（不換行），各大類各自算
+  $('#view').querySelectorAll('.ggrid').forEach(g => {
+    const bs = [...g.querySelectorAll('button')];
+    if (!g.offsetParent || !bs.length) return;
+    g.style.removeProperty('--ch');
+    const tw = x => { const r = document.createRange(); r.selectNodeContents(x); return r.getBoundingClientRect().width; };
+    const cs = getComputedStyle(bs[0]);
+    const pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth) + 4;
+    const w = Math.max(...bs.map(b => Math.max(...[...b.querySelectorAll('b')].map(tw))));
+    g.style.setProperty('--cw', Math.ceil(w + pad) + 'px');
+    g.style.setProperty('--ch', Math.ceil(Math.max(...bs.map(b => b.getBoundingClientRect().height))) + 'px');
+  });
+}
+addEventListener('resize', () => { if (!location.hash || location.hash === '#') sizeHome(); });
 const CATORD = ['treatment', 'complications', 'clinical', 'diagnosis', 'prevention', 'etiology', 'definition', 'differential', 'risk_factors', 'epidemiology', 'prognosis'];
 function refsHtml(d) {
   const groups = new Map();
