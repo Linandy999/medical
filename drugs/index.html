@@ -674,7 +674,7 @@ function showClass(key) {
   const members = byCls.get(key) || [];
   $('#view').innerHTML = `<h2 class="dn" style="--gc:${gc(c.group)}">${esc(c.name)}</h2>
     <div class="clsline"><span class="gtag" style="--gc:${gc(c.group)}">${esc(c.group)}</span> ${members.length} 種藥物</div>
-    <div class="dlist">${members.map(d => `<a class="ditem" href="#d=${encodeURIComponent(d.name)}" data-go-drug="${esc(d.name)}"><b>${esc(cap(d.name))}</b><small>${d.term ? '類別總稱 · ' : ''}${d.n_topics} 個主題</small><span class="go">›</span></a>`).join('')}</div>
+    <div class="dlist">${members.map(d => `<a class="ditem" href="#d=${encodeURIComponent(d.name)}" data-go-drug="${esc(d.name)}"><b>${esc(cap(d.name))}</b><span class="go">›</span></a>`).join('')}</div>
     ${doseTables(members)}`;
   bindView();
 }
