@@ -74,8 +74,21 @@ td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left;vertical-
 .H{color:var(--red);font-weight:700}.L{color:var(--blue);font-weight:700}
 .task{background:var(--red-bg);border-radius:8px;padding:10px 12px;margin-top:12px;font-weight:500}
 .tag{font-size:13px;font-weight:700;color:#fff;background:var(--ink);border-radius:6px;padding:2px 8px}
+
+/* 手機：病歷／醫囑分頁切換（寬螢幕左右並排，不顯示） */
+.seg{display:none}
+@media(max-width:960px){
+  .seg{display:flex;gap:4px;position:sticky;top:0;z-index:20;margin:0 0 12px;padding:4px;background:var(--soft);border:1px solid var(--line);border-radius:12px;box-shadow:0 0 0 8px var(--bg)}
+  .seg button{flex:1;min-height:42px;border:0;background:transparent;font-weight:600;border-radius:9px}
+  .seg button[aria-pressed=true]{background:var(--paper);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  .seg .n{display:inline-block;min-width:20px;margin-left:4px;padding:0 6px;border-radius:999px;background:var(--acc);color:#fff;font-size:12px;line-height:20px}
+  .seg .n:empty{display:none}
+  body.v-ord #chart{display:none}
+  body:not(.v-ord) #ordCard{display:none}
+}
 </style>
 <main class="wrap">
+<div class="seg" id="seg" role="tablist" aria-label="切換病歷與醫囑"><button data-v="chart" aria-pressed="true">病歷</button><button data-v="ord" aria-pressed="false">醫囑<span class="n" id="segN"></span></button></div>
 <div class="grid">
   <section class="card chart" id="chart" aria-label="病歷"></section>
 
@@ -99,7 +112,7 @@ td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left;vertical-
 .c-藥物{background:#c2410c!important}.c-輸液{background:#0e7490!important}.c-輸血{background:#b91c1c!important}.c-飲食{background:#6d28d9!important}.c-檢驗{background:#1f5fa8!important}.c-影像{background:#334155!important}.c-護理{background:#4d7c0f!important}.c-會診{background:#a16207!important}.c-其他{background:#64748b!important}
 .send{display:flex;gap:10px;margin-top:14px}.send button{flex:1}
 </style>
-  <section class="card" aria-label="醫囑">
+  <section class="card" id="ordCard" aria-label="醫囑">
     <h2>醫囑單</h2>
     <div class="tabs" role="tablist" id="tabs"></div>
     <form class="form" id="of"></form>
@@ -795,6 +808,18 @@ Promise.all([getJ('kb_links.json'),getJ('cases_ai.json')]).then(([kl,ai])=>{
 fetch('/api/access').then(r=>r.ok?r.json():null).then(a=>{if(!a||!a.is_admin)return;
   if(!/[?&]offline/.test(location.search)){location.replace('ai.html');return}
   const l=document.getElementById('aiLink');if(l){l.href='ai.html';l.removeAttribute('target');l.textContent='回 AI 出題版'}}).catch(()=>{});
+</script>
+<script>
+/* 手機分頁：點按切換；換新病人時回到病歷；醫囑數顯示在分頁上 */
+(()=>{const seg=document.getElementById('seg');if(!seg)return;
+  const set=v=>{document.body.classList.toggle('v-ord',v==='ord');seg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v))};
+  seg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;set(b.dataset.v);const g=document.querySelector('.grid');if(g&&g.getBoundingClientRect().top<0)seg.scrollIntoView({block:'start'})});
+  const cnt=document.getElementById('cnt'),n=document.getElementById('segN');
+  const upd=()=>{n.textContent=cnt&&+cnt.textContent?cnt.textContent:''};
+  if(cnt)new MutationObserver(upd).observe(cnt,{childList:true,characterData:true,subtree:true});upd();
+  let lastCase='';const ch=document.getElementById('case')||document.getElementById('chart');
+  new MutationObserver(()=>{const h=(ch.querySelector('h2')||{}).textContent||'';const k=h+(ch.querySelector('.pt')||{}).textContent;if(k&&k!==lastCase){if(lastCase)set('chart');lastCase=k}}).observe(ch,{childList:true,subtree:true});
+})();
 </script>
 <!-- hub-2026-12 --><script src="../shared/hub.js" defer></script>
 </body>
