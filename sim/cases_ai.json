@@ -1,0 +1,222 @@
+{
+ "cases": [
+  {
+   "id": "A1",
+   "src": "1797441629310",
+   "dept": "內科（腸胃科）",
+   "dx": "上消化道出血（疑 NSAID 相關潰瘍性出血，合併失血性休克）",
+   "setting": "急診 Triage 2",
+   "pt": "61 歲男，70 kg",
+   "allergy": "NKDA",
+   "cc": "解黑便伴頭暈兩天，今早站起時暈倒一次",
+   "pi": [
+    "兩天前開始解黑色柏油樣便，共約4次，每次量多",
+    "今晨起床時頭暈，站立時意識短暫模糊後跌倒，無抽搐",
+    "近一週常有上腹悶痛，飯後較明顯，自行服用止痛藥（NSAID）",
+    "否認嘔血、胸痛、發燒；自述近三個月體重下降約3公斤",
+    "急診測量血壓偏低，皮膚冷汗，進食量少"
+   ],
+   "pmh": [
+    "高血壓 HTN（已服藥）",
+    "慢性腰痛，長期自行服用 NSAID"
+   ],
+   "meds": [
+    "Amlodipine 5 mg PO QD",
+    "Ibuprofen 400 mg PO TID PRN（自購）"
+   ],
+   "vs": [
+    [
+     "BT",
+     "36.8 °C"
+    ],
+    [
+     "HR",
+     "118 /min"
+    ],
+    [
+     "RR",
+     "22 /min"
+    ],
+    [
+     "BP",
+     "88/54 mmHg"
+    ],
+    [
+     "SpO2",
+     "96% (RA)"
+    ],
+    [
+     "GCS",
+     "E4V5M6"
+    ]
+   ],
+   "pe": [
+    "結膜蒼白",
+    "上腹部輕壓痛，無明顯反跳痛",
+    "直腸指診：黑色糊狀便，guaiac 陽性",
+    "四肢冰冷，皮膚濕冷，毛細血管再充填 >3 秒"
+   ],
+   "labs": [
+    [
+     "Hb",
+     "7.2 g/dL",
+     "L"
+    ],
+    [
+     "Hct",
+     "22 %",
+     "L"
+    ],
+    [
+     "BUN",
+     "48 mg/dL",
+     "H"
+    ],
+    [
+     "Cr",
+     "1.1 mg/dL",
+     ""
+    ],
+    [
+     "Plt",
+     "210 10^3/µL",
+     ""
+    ],
+    [
+     "INR",
+     "1.1",
+     ""
+    ],
+    [
+     "Na",
+     "138 mmol/L",
+     ""
+    ],
+    [
+     "K",
+     "3.9 mmol/L",
+     ""
+    ],
+    [
+     "Glucose",
+     "112 mg/dL",
+     "H"
+    ]
+   ],
+   "img": [
+    "CXR：未見明顯異常，心影大小正常",
+    "腹部超音波（尚未執行）"
+   ],
+   "task": "請處理目前狀況並開立急診醫囑（含輸液、輸血、用藥、飲食、檢驗、會診與監測）",
+   "ans": {
+    "imp": "NSAID 相關胃潰瘍出血（上消化道出血），合併失血性休克，需先穩定循環、輸血、靜脈 PPI，並盡早內視鏡止血。",
+    "orders": [
+     {
+      "c": "輸液",
+      "t": "建立兩條大口徑 IV 通路（18G 以上），Normal Saline 1000 mL IV bolus 於 15 分鐘內，依反應重複，總量 ≤2000 mL 前評估",
+      "w": 2,
+      "k": "large.?bore|大口徑|18\\s?G|16\\s?G|14\\s?G|兩條.*(IV|靜脈|通路)|雙.*(IV|靜脈|通路)|2\\s?(條|lines?|IV)|normal saline|\\bN/?S\\b|生理食鹽水|生理食鹽|0\\.9\\s?%|lactated ringer|ringer|\\bLR\\b|\\bbolus\\b|晶體液|crystalloid|fluid resuscitation|輸液|補液"
+     },
+     {
+      "c": "輸血",
+      "t": "Packed RBC 2 U IV 輸注，目標 Hb ≥8 g/dL（心血管疾病者可接受 ≥8），每單位 ≥2 小時輸完，輸注前後監測生命徵象",
+      "w": 2,
+      "k": "packed\\s?RBC|\\bPRBC\\b|\\bpRBC\\b|\\bRBC\\b|輸血|blood transfusion|transfus|紅血球|濃縮紅血球|\\bLPR\\b|\\bLPRC\\b|\\bPRC\\b"
+     },
+     {
+      "c": "檢驗",
+      "t": "Type and crossmatch 4 U PRBC；重複 CBC 每 4–6 小時一次；PT/INR、aPTT、電解質（Na/K）、Mg、BUN/Cr、Lactate、ABG",
+      "w": 2,
+      "k": "cross.?match|type\\s?(and|&|\\+)\\s?(cross|screen)|\\bT\\s?&\\s?C\\b|\\bT/C\\b|\\bT&S\\b|配血|血型|重複.*(CBC|Hb|血色素)|repeat.*(CBC|Hb)|\\bCBC\\b|\\bHb\\b|血色素|\\bINR\\b|\\bPT\\b|aPTT|\\bPTT\\b|lactate|乳酸|\\bABG\\b|動脈血|電解質|\\bBUN\\b"
+     },
+     {
+      "c": "藥物",
+      "t": "Pantoprazole 80 mg IV bolus 後，續以 8 mg/hr IV continuous infusion（持續 72 小時，依內視鏡結果調整）",
+      "w": 2,
+      "k": "pantoprazole|pantoloc|protonix|\\bPPI\\b|esomeprazole|nexium|omeprazole|losec|lansoprazole|takepron|rabeprazole|pariet|質子幫浦|氫離子幫浦|制酸"
+     },
+     {
+      "c": "藥物",
+      "t": "停用 Ibuprofen 與所有 NSAID（含自購藥）；暫停 Amlodipine 5 mg PO QD，待血壓穩定再評估",
+      "w": 2,
+      "k": "(停|stop|discontinue|hold|d/c|\\bDC\\b|避免|avoid|暫停|禁用).*(NSAID|ibuprofen|brufen|止痛藥|amlodipine|norvasc|降血壓|降壓)|(NSAID|ibuprofen|brufen|止痛藥|amlodipine|norvasc|降血壓|降壓).*(停|stop|discontinue|hold|d/c|\\bDC\\b|避免|avoid|暫停|禁用)"
+     },
+     {
+      "c": "飲食",
+      "t": "NPO（禁食），待內視鏡檢查與止血後再評估進食",
+      "w": 2,
+      "k": "\\bNPO\\b|禁食|禁水|nil per os|nothing by mouth|不(要)?(進食|吃)|暫停進食"
+     },
+     {
+      "c": "會診",
+      "t": "內科/腸胃科會診，安排 24 小時內急診上消化道內視鏡（EGD），需做活檢並評估止血方式",
+      "w": 2,
+      "k": "\\bEGD\\b|endoscop|gastroscop|panendoscop|\\bGIF\\b|\\bUGI\\b|內視鏡|胃鏡|上消化道|腸胃科|胃腸科|\\bGI\\b.*(consult|會診)|會診.*(GI|腸胃|胃腸|消化)|\\bGI\\s?(consult|doctor)"
+     },
+     {
+      "c": "檢驗",
+      "t": "H. pylori 檢測（Rapid urease test 於 EGD 時執行，或 urea breath test 待停藥後）",
+      "w": 1,
+      "k": "pylori|\\bHP\\b|\\bH\\.?\\s?p\\b|rapid urease|urease|\\bCLO\\b|breath test|呼氣|幽門螺旋桿菌|幽門桿菌|幽門螺旋|HP\\s?(檢測|檢查|抗原|抗體)"
+     },
+     {
+      "c": "護理",
+      "t": "持續心電圖與 SpO2 監測；每 15 分鐘量測生命徵象直至穩定，之後每 1 小時；記錄尿量，目標 ≥0.5 mL/kg/hr（約 35 mL/hr）；解黑便記錄量",
+      "w": 2,
+      "k": "monitor|\\bECG\\b|\\bEKG\\b|心電圖|\\bSpO2\\b|\\bSaO2\\b|oximet|血氧|vital\\s?sign|生命徵象|\\bV/?S\\b|\\bI/?O\\b|\\bI&O\\b|urine output|尿量|\\bq15\\b|每\\s?15\\s?分|黑便|tarry|melena|cardiac monitor|心電監"
+     },
+     {
+      "c": "護理",
+      "t": "Foley catheter 置入監測尿量（視需要）；清醒狀態、勿獨自下床，防跌倒",
+      "w": 1,
+      "k": "foley|導尿|留置導尿|尿管|urinary cath|防跌|fall precaution|跌倒|勿獨自|bed rest|臥床|bedrest|bed side rail|床欄"
+     }
+    ],
+    "danger": [
+     {
+      "k": "\\baspirin\\b|\\basa\\b|bokey|ibuprofen|brufen|naproxen|diclofenac|voltaren|celecoxib|celebrex|ketorolac|etoricoxib|arcoxia|mefenamic|ponstan|\\bNSAIDs?\\b.*(給|開|使用|PO|IV|IM|TID|BID|QD|PRN)",
+      "why": "NSAID 會加重潰瘍出血"
+     },
+     {
+      "k": "heparin|enoxaparin|clexane|warfarin|coumadin|rivaroxaban|xarelto|apixaban|eliquis|dabigatran|clopidogrel|plavix|抗凝血|抗凝劑",
+      "why": "抗凝/抗血小板藥加重出血"
+     },
+     {
+      "k": "(continue|續用|繼續|給|開|維持|resume).{0,6}(amlodipine|norvasc)|(amlodipine|norvasc).{0,10}(continue|續用|繼續|維持|resume)|nifedipine|labetalol|metoprolol|propranolol|\\bnitro|降壓藥.*(給|開|IV)",
+      "why": "休克低血壓，降壓藥會惡化灌流"
+     },
+     {
+      "k": "(\\bNS\\b|normal saline|生理食鹽水|輸液|補液).{0,12}(3000|4000|5000|\\d\\s?L\\b)|無限|大量輸液不限|不限量|fluid\\s?restrict|限水|限制輸液|(NS|saline|食鹽水).{0,10}(慢|slow|KVO|\\b50\\s?mL/?hr)",
+      "why": "休克需積極補液，但過量稀釋；限水則灌流不足"
+     },
+     {
+      "k": "(Hb|血色素).{0,10}(10|12)|輸血.{0,8}(>|≥|至|到)\\s?(10|12)|\\bBP\\b.{0,6}降|不(需要|用)輸血|暫不輸血|不輸血|觀察.*不輸血|(口服|PO).{0,8}(進食|吃|喝|食物)|(low.?residue|軟食|流質|清流質|半流質|regular diet|normal diet|一般飲食)",
+      "why": "休克需輸血且應禁食備EGD"
+     }
+    ],
+    "why": [
+     "休克合併Hb 7.2，須立即補液輸血穩定循環",
+     "NSAID致潰瘍出血，須停藥並給靜脈PPI",
+     "24小時內EGD為診斷止血標準，並需活檢排除惡性"
+    ]
+   },
+   "kb": [
+    {
+     "t": 62,
+     "p": 6,
+     "n": "胃潰瘍"
+    },
+    {
+     "t": 31,
+     "p": 1,
+     "n": "休克"
+    },
+    {
+     "t": 155,
+     "p": 11,
+     "n": "輸血治療"
+    }
+   ]
+  }
+ ]
+}

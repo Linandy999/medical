@@ -125,6 +125,7 @@ td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left;vertical-
 .box.d{background:var(--red-bg)}.box.d h3{color:var(--red)}
 .box.b{background:var(--blue-bg)}.box.b h3{color:var(--blue)}
 .why{color:var(--mute);font-size:14px;display:block}
+.kb{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--mute)}.kb a{font-size:14px;font-weight:600;color:var(--blue);text-decoration:none;padding:4px 12px;border:1px solid var(--line);border-radius:999px;background:var(--paper)}.kb a:hover{border-color:var(--blue)}
 .box li button{min-height:32px;font-size:13px;padding:0 10px;margin-left:6px}
 .crit{font-size:11px;font-weight:700;color:var(--red);border:1px solid var(--red);border-radius:4px;padding:0 4px;margin-right:4px}
 .ans{margin-top:16px}.ans summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;border-top:1px solid var(--line)}
@@ -621,13 +622,16 @@ const CATS=[
  {k:'其他',f:[['內容','text','',1]]}
 ];
 
-const SPS=['全部','心臟','胸腔','消化','腎臟'];
+const SPS=['全部','心臟','胸腔','消化','腎臟','AI 題'];
+/* 複習筆記連結：內建題目查 kb_links.json，AI 存進來的題目自帶 kb。知識庫首頁在 Mac 上是 /，公開網站是上一層 */
+const KB_BASE=location.pathname.startsWith('/static/')?'/':'../';
+let KBL={};const kbFor=c=>c.kb||KBL[c.id]||[];
 let sp=LS.get('csimo.sp','全部'),cur=null,orders=[],tab=0,editIdx=null,over=new Set(),res=LS.get('csimo.res',{});
 
 /* ---------- picker ---------- */
 const pool=()=>CASES.filter(c=>sp==='全部'||c.sp===sp);
 function renderPick(){
-  $('#chips').innerHTML=SPS.map(s=>`<button aria-pressed="${s===sp}" data-s="${s}">${s}</button>`).join('');
+  $('#chips').innerHTML=SPS.filter(s=>s!=='AI 題'||CASES.some(c=>c.sp==='AI 題')).map(s=>`<button aria-pressed="${s===sp}" data-s="${s}">${s}</button>`).join('');
   $('#pick').innerHTML=pool().map(c=>{const r=res[c.id];return `<option value="${c.id}"${cur&&c.id===cur.id?' selected':''}>${r?'✓ ':''}${c.id}・${esc(c.setting)}・${esc(c.cc)}${r?`（最佳 ${r.best}）`:''}</option>`}).join('');
   const P=pool(),done=P.filter(c=>res[c.id]).length;
   $('#prog').innerHTML=`已完成 ${done} / ${P.length} 題<i><b style="width:${P.length?done/P.length*100:0}%"></b></i>`;
@@ -699,7 +703,20 @@ $('#list').addEventListener('click',e=>{
   if(b.dataset.d!==undefined){orders.splice(+b.dataset.d,1);if(editIdx!==null){editIdx=null;renderForm()}renderList()}
   if(b.dataset.e!==undefined){const i=+b.dataset.e,o=orders[i];if(o.raw){$('#quick').value=o.raw;orders.splice(i,1);renderList();$('#quick').focus();return}tab=CATS.findIndex(c=>c.k===o.cat);editIdx=i;renderTabs();renderForm(o.f)}
 });
-function addQuick(){const v=$('#quick').value.trim();if(!v)return;orders.push({cat:'其他',raw:v,f:{}});$('#quick').value='';renderList()}
+/* 快速輸入自動分類：依關鍵字判斷類別，判斷不出來就當藥物 */
+const guessCat=t=>{
+  const R=[['會診',/會診|consult|\bcall\b|請.{0,4}科|cath ?lab|activate|洗腎|透析|hemodialysis|\bHD\b|\bCRRT\b|\bPCI\b|\bCAG\b|intubat|插管|\bCVC\b|central (venous|line)|arterial line|\bA-?line\b|thoracentesis|paracentesis|lumbar puncture|\bLP\b|chest tube|\bDNR\b|手術|\bOP\b|\bOR\b/i],
+   ['飲食',/\bNPO\b|禁食|diet|飲食|tube feeding|\bTPN\b|限水|fluid restriction|clear liquid|full liquid/i],
+   ['輸血',/\bp?RBC\b|\bLPR\b|\bFFP\b|platelet|\bPLT\b|cryo|transfus|輸血|whole blood/i],
+   ['護理',/monitor|\bV\/S\b|vital sign|\bI\/O\b|finger ?sugar|\bO2\b|oxygen|nasal cannula|\bNC\b|mask|bed rest|precaution|foley|\bNG\b|isolation|neuro sign|監測|翻身|head elevation|\bBW\b|body weight|notify/i],
+   ['影像',/\bCXR\b|x-?ray|\bCT\b|\bCTA\b|\bCTPA\b|\bMRI\b|\bMRA\b|sono|echo|ultrasound|\bPOCUS\b|\bKUB\b|\bEGD\b|panendoscopy|colonoscopy|\bEKG\b|\bECG\b|\bEEG\b|doppler|angiograph|\bERCP\b|影像|超音波/i],
+   ['輸液',/saline|\bN\/?S\b|ringer|\bLR\b|\bD5(?!0)|\bD10(?!0)|0\.9 ?%|0\.45 ?%|\bIVF\b|hydration|輸液|maintain fluid|taita|plasma-?lyte/i],
+   ['檢驗',/\b(Na|K|Mg|P|Ca|Cl)\b(?!\s*glu)/],
+   ['檢驗',/\bCBC|\bBCS\b|\bBUN\b|\bCr\b|electrolyte|電解質|\bABG\b|\bVBG\b|lactate|\bCRP\b|\bPCT\b|procalcitonin|troponin|enzyme|\bBNP\b|\bPT\b|aPTT|\bINR\b|d-?dimer|culture|\bU\/A\b|urinalysis|lipase|amylase|ammonia|HbA1c|lipid|\bTSH\b|ketone|β-?OHB|osm|type ?(&|and) ?(screen|cross)|crossmatch|\bf\/u\b|recheck|抽血|檢驗|\bLFT\b|\bRFT\b|\bAST\b|\bALT\b|bilirubin|cortisol/i]];
+  for(const [c,re] of R)if(re.test(t))return c;
+  return '藥物';
+};
+function addQuick(){const v=$('#quick').value.trim();if(!v)return;orders.push({cat:guessCat(v),raw:v,f:{}});$('#quick').value='';renderList()}
 $('#b-quick').addEventListener('click',addQuick);
 $('#quick').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addQuick()}});
 let undo=null,undoT=0;
@@ -739,7 +756,7 @@ function renderFb(){
   const verdict=g.dangers.length?'有危險醫囑，先看紅色區塊':miss.some(x=>x.a.w>1)?'漏了關鍵處置':miss.length?'關鍵都有，細節可再補':'完整！';
   $('#fb').innerHTML=`<h2>對答案 <span class="muted small">${c.id}</span></h2>
   <div class="fbtop"><div class="ring" style="--p:${sc};--sc:${col}"><div>${sc}</div></div>
-  <div><p style="margin:0 0 6px;font-size:18px;font-weight:600">${verdict}</p><div class="dx">診斷<b>${esc(c.dx)}</b></div><p class="small" style="margin:6px 0 0">${esc(c.ans.imp)}</p></div></div>
+  <div><p style="margin:0 0 6px;font-size:18px;font-weight:600">${verdict}</p><div class="dx">診斷<b>${esc(c.dx)}</b></div><p class="small" style="margin:6px 0 0">${esc(c.ans.imp)}</p>${kbFor(c).length?`<div class="kb">複習筆記：${kbFor(c).map(t=>`<a href="${KB_BASE}#/p/${t.p}/t/${t.t}" target="_blank" rel="noopener">${esc(t.n)} ↗</a>`).join('')}</div>`:''}</div></div>
   <div class="cols">
    ${g.dangers.length?`<div class="box d"><h3>危險醫囑（每條 −15）</h3><ul>${g.dangers.map(x=>`<li><b>${esc(otext(x.t.o))}</b><span class="why">${esc(x.d.why)}</span></li>`).join('')}</ul></div>`:''}
    ${miss.length?`<div class="box m"><h3>遺漏</h3><ul>${miss.map(x=>`<li>${crit(x)}${esc(x.a.t)}</li>`).join('')}</ul></div>`:''}
@@ -760,9 +777,16 @@ $('#fb').addEventListener('click',e=>{
   if(b.id==='b-next'){const P=pool(),i=P.findIndex(c=>c.id===cur.id);const U=P.filter((c,j)=>j>i&&!res[c.id]).concat(P.filter(c=>!res[c.id]&&c.id!==cur.id));load((U[0]||P[(i+1)%P.length]).id)}
 });
 
-if(sp!=='全部'&&!SPS.includes(sp))sp='全部';
-const last=LS.get('csimo.last',null);
-load(last&&CASES.some(c=>c.id===last&&(sp==='全部'||c.sp===sp))?last:pool()[0].id);
+/* 先載入複習筆記對照與 AI 存進來的題目（cases_ai.json），再開題 */
+const getJ=u=>fetch(u,{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null);
+Promise.all([getJ('kb_links.json'),getJ('cases_ai.json')]).then(([kl,ai])=>{
+  KBL=kl||{};
+  for(const c of (ai&&ai.cases)||[]){if(CASES.some(x=>x.id===c.id))continue;
+    try{CASES.push({...c,sp:'AI 題',ans:{...c.ans,orders:c.ans.orders.map(o=>({...o,k:new RegExp(o.k,'i')})),danger:(c.ans.danger||[]).map(d=>({...d,k:new RegExp(d.k,'i')}))}})}catch(e){}}
+  if(sp!=='全部'&&!(SPS.includes(sp)&&CASES.some(c=>c.sp===sp)))sp='全部';
+  const last=LS.get('csimo.last',null);
+  load(last&&CASES.some(c=>c.id===last&&(sp==='全部'||c.sp===sp))?last:pool()[0].id);
+});
 }
 
 </script>
