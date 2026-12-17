@@ -54,10 +54,11 @@
   q.addEventListener('keydown', e => {
     if (e.key === 'ArrowDown') { e.preventDefault(); sel = Math.min(R.querySelectorAll('a').length - 1, sel + 1); mark(); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); sel = Math.max(0, sel - 1); mark(); }
-    else if (e.key === 'Enter') { const a = R.querySelector('a.sel'); if (a) { e.preventDefault(); go(a.href); } }
+    else if (e.key === 'Enter') { const a = R.querySelector('a.sel'); if (a) { e.preventDefault(); PUB ? a.click() : go(a.href); } }
   });
-  R.addEventListener('click', e => { if (e.target.closest('.hm')) return search(true); const a = e.target.closest('a'); if (a && !e.metaKey && !e.ctrlKey) { e.preventDefault(); go(a.href); } });
-  function go(u) { close(); const n = new URL(u); if (PUB && n.hash.startsWith('#/p/')) location.hash = n.hash; else if (n.pathname.replace(/index\.html$/, '') === location.pathname.replace(/index\.html$/, '') && n.hash) { location.hash = n.hash; } else if (PUB) window.open(u, '_blank', 'noopener'); else location.href = u; }
+  R.addEventListener('click', e => { if (e.target.closest('.hm')) return search(true); const a = e.target.closest('a'); if (a && PUB && !new URL(a.href).hash.startsWith('#/p/')) { a.target = '_blank'; a.rel = 'noopener'; return; }   // 遠端版的框架擋 window.open，讓連結自己開
+    if (a && !e.metaKey && !e.ctrlKey) { e.preventDefault(); go(a.href); } });
+  function go(u) { close(); const n = new URL(u); if (PUB && n.hash.startsWith('#/p/')) location.hash = n.hash; else if (n.pathname.replace(/index\.html$/, '') === location.pathname.replace(/index\.html$/, '') && n.hash) { location.hash = n.hash; } else location.href = u; }
   function open() { box.hidden = false; document.documentElement.classList.add('hub-open'); load(); setTimeout(() => { q.focus(); q.select(); }, 0); }
   function close() { box.hidden = true; document.documentElement.classList.remove('hub-open'); }
   // 往下捲時先收起按鈕，不擋內文；往上捲或停在頂端就出現。有側欄的頁面按鈕在側欄底部的留白，不用收

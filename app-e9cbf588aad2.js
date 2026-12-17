@@ -4801,7 +4801,7 @@ function navSync(h) {
   // 還在啟動、正在回上一頁，或一個動作連續換兩次狀態（先切分頁、再選主題）：改寫同一筆，不多留一筆
   const same = !NAV.ready || NAV.pop || key === NAV.key || Date.now() - NAV.at < 400;
   if (!same) NAV.cur = ++NAV.n;
-  history[same ? 'replaceState' : 'pushState']({ ...st, n: NAV.cur }, '', url);
+  try { history[same ? 'replaceState' : 'pushState']({ ...st, n: NAV.cur }, '', url); } catch (e) { /* 遠端版的框架可能不給改網址 */ }
   NAV.key = key; NAV.seen = location.hash;
   if (!same) { NAV.at = Date.now(); window.scrollTo(0, 0); }   // 換到新的一頁就從頭看
 }
