@@ -24,6 +24,9 @@ input,select{background:var(--soft);border:1px solid var(--line);border-radius:1
 .muted{color:var(--mute)}.small{font-size:13px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<script>/* 外觀與字級跟知識庫的設定走 */(function(){var d=document.documentElement;try{if((localStorage.getItem('medkb.skin')||'new')==='new')d.classList.add('skin-new');var f=localStorage.getItem('medkb.fs');if(f)d.setAttribute('data-fs',f)}catch(e){d.classList.add('skin-new')}})();</script>
+<style>html:not(.skin-new):root{--bg:light-dark(#f5f3ee,#141716);--paper:light-dark(#fffdf9,#1c201f);--soft:light-dark(#f3efe4,#24292a);--ink:light-dark(#1d2321,#ebeee9);--mute:light-dark(#68716d,#9aa39f);--line:light-dark(#e2ded5,#2c3230);--acc:light-dark(#0f6b5c,#4fbfa8)}
+html.skin-new[data-fs=s] body{zoom:.92}html.skin-new[data-fs=l] body{zoom:1.1}</style>
 </head>
 <body>
 
@@ -797,6 +800,10 @@ Promise.all([getJ('kb_links.json'),getJ('cases_ai.json')]).then(([kl,ai])=>{
   for(const c of (ai&&ai.cases)||[]){if(CASES.some(x=>x.id===c.id))continue;
     try{CASES.push({...c,sp:'AI 題',ans:{...c.ans,orders:c.ans.orders.map(o=>({...o,k:new RegExp(o.k,'i')})),danger:(c.ans.danger||[]).map(d=>({...d,k:new RegExp(d.k,'i')}))}})}catch(e){}}
   if(sp!=='全部'&&!(SPS.includes(sp)&&CASES.some(c=>c.sp===sp)))sp='全部';
+  /* 從跨站搜尋帶 #N1 進來：直接開那一題 */
+  const hid=()=>{const c=CASES.find(c=>'#'+c.id===location.hash);if(c&&sp!=='全部'&&c.sp!==sp){sp='全部';LS.set('csimo.sp',sp)}return c};
+  addEventListener('hashchange',()=>{const c=hid();if(c&&(!cur||cur.id!==c.id))load(c.id)});
+  const h=hid();if(h){load(h.id);return}
   const last=LS.get('csimo.last',null);
   load(last&&CASES.some(c=>c.id===last&&(sp==='全部'||c.sp===sp))?last:pool()[0].id);
 });
@@ -806,7 +813,7 @@ Promise.all([getJ('kb_links.json'),getJ('cases_ai.json')]).then(([kl,ai])=>{
 <script>
 /* Mac 上的知識庫（管理員）有本機 AI：沒有 ?offline 就直接換成 AI 出題版；有的話把右上連結改成回 AI 版 */
 fetch('/api/access').then(r=>r.ok?r.json():null).then(a=>{if(!a||!a.is_admin)return;
-  if(!/[?&]offline/.test(location.search)){location.replace('ai.html');return}
+  if(!/[?&]offline/.test(location.search)&&!/^#[A-Z]\d+$/.test(location.hash)){location.replace('ai.html');return}
   const l=document.getElementById('aiLink');if(l){l.href='ai.html';l.removeAttribute('target');l.textContent='回 AI 出題版'}}).catch(()=>{});
 </script>
 <script>
@@ -821,6 +828,7 @@ fetch('/api/access').then(r=>r.ok?r.json():null).then(a=>{if(!a||!a.is_admin)ret
   new MutationObserver(()=>{const h=(ch.querySelector('h2')||{}).textContent||'';const k=h+(ch.querySelector('.pt')||{}).textContent;if(k&&k!==lastCase){if(lastCase)set('chart');lastCase=k}}).observe(ch,{childList:true,subtree:true});
 })();
 </script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 <!-- hub-2026-12 --><script src="../shared/hub.js" defer></script>
 </body>
 </html>

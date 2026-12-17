@@ -149,7 +149,7 @@ html.skin-new [data-g="一般"]{--gc:var(--g0)} html.skin-new [data-g="腎臟"]{
 html.skin-new [data-g="電解質/輸液"]{--gc:var(--g2)} html.skin-new [data-g="輸血/白蛋白"]{--gc:var(--g3)}
 html.skin-new [data-g="酸鹼/呼吸"]{--gc:var(--g4)} html.skin-new [data-g="心血管"]{--gc:var(--g5)}
 html.skin-new [data-g="肝臟"]{--gc:var(--g6)} html.skin-new [data-g="感染/急重症"]{--gc:var(--g7)}
-html.skin-new [data-g="神經"]{--gc:var(--g8)} html.skin-new [data-g="藥物/抗生素"]{--gc:var(--g9)}
+html.skin-new [data-g="消化"]{--gc:#8a5a9e} html.skin-new [data-g="神經"]{--gc:var(--g8)} html.skin-new [data-g="藥物/抗生素"]{--gc:var(--g9)}
 html.skin-new .chip[data-cat]::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--gc,transparent);margin-right:6px;vertical-align:.12em}
 html.skin-new .chip[data-cat="全部"]::before,html.skin-new .chip[data-cat="★ 常用"]::before{display:none}
 html.skin-new .star.on{color:#e0a516}
@@ -176,7 +176,7 @@ html.skin-new .tiers div.on{background:var(--accent-soft)}
   html.skin-new .wrap{padding:18px 16px 60px}
   html.skin-new .dgrid{grid-template-columns:1fr;gap:0}
   html.skin-new .dgrid > .result{position:static}
-  html.skin-new .list{grid-template-columns:1fr;gap:8px}
+  html.skin-new .list{grid-template-columns:minmax(0,1fr);gap:8px}
   html.skin-new .chips{flex-wrap:nowrap;overflow-x:auto}
   html.skin-new header.top span{display:none}
   html.skin-new header.top a.kb{margin-left:auto}
@@ -195,7 +195,7 @@ const SEX = { id: 'sex', label: '性別', type: 'sel', options: [['M', '男'], [
 const sum = (v, keys) => keys.reduce((s, k) => s + (Number(v[k]) || 0), 0);
 
 // ---------- calculators ----------
-const CATS = ['一般', '腎臟', '電解質/輸液', '輸血/白蛋白', '酸鹼/呼吸', '心血管', '肝臟', '感染/急重症', '神經', '藥物/抗生素'];
+const CATS = ['一般', '腎臟', '電解質/輸液', '輸血/白蛋白', '酸鹼/呼吸', '心血管', '肝臟', '消化', '感染/急重症', '神經', '藥物/抗生素'];
 
 // 輸液成分（mEq/L；P 為 mmol/L；glu 為 g/L）
 const FLUIDS = [
@@ -550,6 +550,25 @@ const CALCS = [
   ref: 'Lip GYH, et al. Chest 2010;137:263. 2024 ESC AF Guidelines. 2023 ACC/AHA/ACCP/HRS AF Guideline.'
 },
 {
+  id: 'heart', cat: '心血管', name: 'HEART score', en: 'Chest pain: 6-week MACE risk', score: true,
+  inputs: [
+    { id: 'hx', label: 'H 病史', type: 'list', options: [['0', '0｜不像 ACS'], ['1', '1｜中度可疑'], ['2', '2｜高度可疑']], def: '0' },
+    { id: 'ecg', label: 'E 心電圖', type: 'list', options: [['0', '0｜正常'], ['1', '1｜非特異性再極化異常、LBBB、起搏節律'], ['2', '2｜明顯 ST 偏移']], def: '0' },
+    { id: 'ag', label: 'A 年齡', type: 'list', options: [['0', '0｜< 45 歲'], ['1', '1｜45–64 歲'], ['2', '2｜≥ 65 歲']], def: '0' },
+    { id: 'rf', label: 'R 危險因子', type: 'list', options: [['0', '0｜無'], ['1', '1｜1–2 項'], ['2', '2｜≥ 3 項，或已有動脈粥狀硬化疾病']], def: '0' },
+    { id: 'tn', label: 'T Troponin', type: 'list', options: [['0', '0｜≤ 正常上限'], ['1', '1｜1–3 倍上限'], ['2', '2｜> 3 倍上限']], def: '0' }],
+  compute(v) {
+    const s = sum(v, ['hx', 'ecg', 'ag', 'rf', 'tn']);
+    let lv = 'ok', t = '0–3 分：低風險（6 週 MACE 約 1.7%）。連續 troponin 陰性者可考慮出院追蹤。', r = '約 1.7%';
+    if (s >= 7) { lv = 'bad'; r = '約 50%'; t = '7–10 分：高風險（6 週 MACE 約 50%）。住院，考慮早期侵入性檢查。'; }
+    else if (s >= 4) { lv = 'warn'; r = '約 17%'; t = '4–6 分：中度風險（6 週 MACE 約 17%）。留觀並做進一步檢查。'; }
+    return { main: ['HEART', String(s), '分'], rows: [['6 週 MACE', r]], lv, interp: t };
+  },
+  formula: '五項各 0–2 分，總分 0–10\n0–3 低｜4–6 中｜7–10 高',
+  note: '危險因子：高血壓、高血脂、糖尿病、肥胖（BMI > 30）、抽菸（含戒菸 ≤ 3 個月）、早發心血管疾病家族史。已是 STEMI 或血行動力學不穩定者不適用。',
+  ref: 'Six AJ, et al. Neth Heart J 2008;16:191. Backus BE, et al. Int J Cardiol 2013;168:2153.'
+},
+{
   id: 'has-bled', cat: '心血管', name: 'HAS-BLED', en: 'Bleeding risk on anticoagulation', score: true,
   inputs: [
     { id: 'h', label: 'H 未控制高血壓（SBP > 160）', type: 'chk', pts: 1 },
@@ -607,6 +626,53 @@ const CALCS = [
   ref: 'Pugh RNH, et al. Br J Surg 1973;60:646.'
 },
 {
+  id: 'fib-4', cat: '肝臟', name: 'FIB-4 肝纖維化指數', en: 'Fibrosis-4 index',
+  inputs: [{ id: 'age', label: '年齡', unit: '歲', type: 'num' }, { id: 'ast', label: 'AST', unit: 'U/L', type: 'num' }, { id: 'alt', label: 'ALT', unit: 'U/L', type: 'num' }, { id: 'plt', label: '血小板', unit: '×10³/µL', type: 'num' }],
+  compute(v) {
+    if (!has(v, 'age', 'ast', 'alt', 'plt') || v.alt <= 0 || v.plt <= 0) return null;
+    const x = v.age * v.ast / (v.plt * Math.sqrt(v.alt)), low = v.age >= 65 ? 2 : 1.3;
+    let lv = 'ok', t = `< ${f(low)}：晚期纖維化機率低，1–3 年後再評估。`;
+    if (x > 2.67) { lv = 'bad'; t = '> 2.67：晚期纖維化（F3–F4）風險高，轉介肝膽專科。'; }
+    else if (x >= low) { lv = 'warn'; t = `${f(low)}–2.67：無法判定，加做肝臟彈性超音波（如 FibroScan）或 ELF。`; }
+    if (v.age < 35) t += ' 年齡 < 35 歲時準確度較差。';
+    return { main: ['FIB-4', f(x, 2), ''], rows: [['低風險切點', v.age >= 65 ? '< 2.0（≥ 65 歲）' : '< 1.3']], lv, interp: t };
+  },
+  formula: 'FIB-4 = 年齡 × AST / (血小板 × √ALT)',
+  note: '切點依 MASLD（代謝性脂肪肝）。慢性 C 型肝炎原始研究用 < 1.45 與 > 3.25。急性肝炎時 AST、ALT 升高會讓結果失準。',
+  ref: 'Sterling RK, et al. Hepatology 2006;43:1317. McPherson S, et al. Am J Gastroenterol 2017;112:740.'
+},
+{
+  id: 'gbs', cat: '消化', name: 'Glasgow-Blatchford 評分', en: 'Upper GI bleeding (GBS)', score: true,
+  inputs: [SEX, { id: 'bun', label: 'BUN', unit: 'mg/dL', type: 'num' }, { id: 'hb', label: 'Hb', unit: 'g/dL', type: 'num' }, { id: 'sbp', label: '收縮壓', unit: 'mmHg', type: 'num' },
+    { id: 'hr', label: '心跳 ≥ 100 次/分', type: 'chk', pts: 1 }, { id: 'mel', label: '黑便', type: 'chk', pts: 1 }, { id: 'syn', label: '暈厥', type: 'chk', pts: 2 },
+    { id: 'liv', label: '肝臟疾病', type: 'chk', pts: 2 }, { id: 'hf', label: '心衰竭', type: 'chk', pts: 2 }],
+  compute(v) {
+    if (!has(v, 'bun', 'hb', 'sbp')) return null;
+    const b = v.bun >= 70 ? 6 : v.bun >= 28 ? 4 : v.bun >= 22.4 ? 3 : v.bun >= 18.2 ? 2 : 0;
+    const h = v.sex === 'F' ? (v.hb < 10 ? 6 : v.hb < 12 ? 1 : 0) : (v.hb < 10 ? 6 : v.hb < 12 ? 3 : v.hb < 13 ? 1 : 0);
+    const p = v.sbp < 90 ? 3 : v.sbp < 100 ? 2 : v.sbp < 110 ? 1 : 0;
+    const s = b + h + p + sum(v, ['hr', 'mel', 'syn', 'liv', 'hf']);
+    let lv = 'ok', t = '0–1 分：極低風險，可考慮門診處置。';
+    if (s >= 7) { lv = 'bad'; t = '≥ 7 分：需要內視鏡止血的機率高。先復甦，24 小時內做上消化道內視鏡。'; }
+    else if (s >= 2) { lv = 'warn'; t = '2–6 分：住院，24 小時內安排上消化道內視鏡。'; }
+    return { main: ['GBS', String(s), '分'], rows: [['BUN', b + ' 分'], ['Hb', h + ' 分'], ['收縮壓', p + ' 分']], lv, interp: t };
+  },
+  formula: 'BUN (mg/dL)：18.2–22.3 → 2｜22.4–27.9 → 3｜28–69.9 → 4｜≥ 70 → 6\nHb 男：12–12.9 → 1｜10–11.9 → 3｜< 10 → 6\nHb 女：10–11.9 → 1｜< 10 → 6\nSBP：100–109 → 1｜90–99 → 2｜< 90 → 3\nHR ≥ 100 → 1｜黑便 → 1｜暈厥 → 2｜肝病 → 2｜心衰竭 → 2\n總分 0–23',
+  note: '不需內視鏡結果即可計算，適合在急診分流。',
+  ref: 'Blatchford O, et al. Lancet 2000;356:1318. Stanley AJ, et al. BMJ 2017;356:i6432. Laine L, et al. Am J Gastroenterol 2021;116:899.'
+},
+{
+  id: 'bisap', cat: '消化', name: 'BISAP 急性胰臟炎評分', en: 'Bedside Index for Severity in Acute Pancreatitis', score: true,
+  inputs: [{ id: 'b', label: 'B BUN > 25 mg/dL', type: 'chk', pts: 1 }, { id: 'i', label: 'I 意識改變（GCS < 15）', type: 'chk', pts: 1 }, { id: 's', label: 'S SIRS ≥ 2 項', type: 'chk', pts: 1 }, { id: 'a', label: 'A 年齡 > 60 歲', type: 'chk', pts: 1 }, { id: 'p', label: 'P 肋膜積液', type: 'chk', pts: 1 }],
+  compute(v) {
+    const s = sum(v, ['b', 'i', 's', 'a', 'p']), hi = s >= 3;
+    return { main: ['BISAP', String(s), '分'], rows: [], lv: hi ? 'bad' : s === 2 ? 'warn' : 'ok', interp: hi ? '≥ 3 分：器官衰竭與死亡風險明顯上升（死亡率 > 5%），考慮加護病房監測。' : '0–2 分：死亡率約 2% 以下。仍要持續評估器官衰竭。' };
+  },
+  formula: '每項 1 分，總分 0–5（入院 24 小時內評估）',
+  note: 'SIRS：體溫 < 36 或 > 38 °C、心跳 > 90、呼吸 > 20 或 PaCO₂ < 32 mmHg、WBC < 4 或 > 12 ×10³/µL（或 band > 10%）。',
+  ref: 'Wu BU, et al. Gut 2008;57:1698.'
+},
+{
   id: 'qsofa', cat: '感染/急重症', name: 'qSOFA', en: 'Quick SOFA', score: true,
   inputs: [{ id: 'rr', label: '呼吸速率 ≥ 22 次/分', type: 'chk', pts: 1 }, { id: 'ms', label: '意識改變（GCS < 15）', type: 'chk', pts: 1 }, { id: 'bp', label: '收縮壓 ≤ 100 mmHg', type: 'chk', pts: 1 }],
   compute(v) {
@@ -650,6 +716,28 @@ const CALCS = [
   formula: '三級：< 2 低｜2–6 中｜> 6 高\n二級：≤ 4 unlikely｜> 4 likely',
   note: '',
   ref: 'Wells PS, et al. Thromb Haemost 2000;83:416. 2019 ESC PE Guidelines.'
+},
+{
+  id: 'wells-dvt', cat: '感染/急重症', name: 'Wells 深部靜脈栓塞評分', en: "Wells' criteria for DVT", score: true,
+  inputs: [
+    { id: 'ca', label: '活動性癌症（6 個月內治療或安寧中）', type: 'chk', pts: 1 },
+    { id: 'par', label: '下肢癱瘓、無力或近期石膏固定', type: 'chk', pts: 1 },
+    { id: 'bed', label: '近期臥床 ≥ 3 天，或 12 週內重大手術', type: 'chk', pts: 1 },
+    { id: 'ten', label: '沿深靜脈分布的局部壓痛', type: 'chk', pts: 1 },
+    { id: 'leg', label: '整條腿腫脹', type: 'chk', pts: 1 },
+    { id: 'calf', label: '小腿腫脹，比對側粗 > 3 cm（脛骨粗隆下 10 cm 量）', type: 'chk', pts: 1 },
+    { id: 'pit', label: '僅患側有壓陷性水腫', type: 'chk', pts: 1 },
+    { id: 'col', label: '表淺側枝靜脈（非靜脈曲張）', type: 'chk', pts: 1 },
+    { id: 'prev', label: '過去曾確診 DVT', type: 'chk', pts: 1 },
+    { id: 'alt', label: '其他診斷的可能性 ≥ DVT', type: 'chk', pts: -2 }],
+  compute(v) {
+    const s = sum(v, ['ca', 'par', 'bed', 'ten', 'leg', 'calf', 'pit', 'col', 'prev', 'alt']);
+    const likely = s >= 2;
+    return { main: ['Wells DVT', String(s), '分'], rows: [['二級分類', likely ? 'DVT likely（≥ 2）' : 'DVT unlikely（< 2）']], lv: likely ? 'bad' : 'ok', interp: likely ? 'DVT likely：安排下肢靜脈超音波；超音波陰性再加 D-dimer，D-dimer 陽性者一週內重做超音波。' : 'DVT unlikely：先驗 D-dimer，陰性即可排除；陽性再做超音波。' };
+  },
+  formula: '前 9 項各 +1，其他診斷可能性 ≥ DVT −2（總分 −2 至 9）\n< 2 unlikely｜≥ 2 likely',
+  note: '兩腿都有症狀時，以症狀較重的一側評分。適用於門診與急診病人，住院病人與孕婦的準確度較差。',
+  ref: 'Wells PS, et al. N Engl J Med 2003;349:1227.'
 },
 {
   id: 'gcs', cat: '神經', name: '格拉斯哥昏迷指數 GCS', en: 'Glasgow Coma Scale', score: true,
@@ -1218,7 +1306,7 @@ function renderDetail(c) {
       <div class="seg">${i.options.map(([val, lab]) => `<button data-id="${i.id}" data-val="${val}" class="${String(v[i.id]) === val ? 'on' : ''}">${lab}</button>`).join('')}</div></div>`;
     if (i.type === 'list') return `<div class="field"><div class="flabel"><span>${i.label}</span></div>
       <select data-id="${i.id}">${i.options.map(([val, lab]) => `<option value="${val}" ${String(v[i.id]) === val ? 'selected' : ''}>${lab}</option>`).join('')}</select></div>`;
-    if (i.type === 'chk') return `<div class="field"><label class="chk"><input type="checkbox" data-id="${i.id}" data-pts="${i.pts}" ${v[i.id] ? 'checked' : ''}><span class="l">${i.label}</span>${c.score ? `<span class="p">+${i.pts}</span>` : ''}</label></div>`;
+    if (i.type === 'chk') return `<div class="field"><label class="chk"><input type="checkbox" data-id="${i.id}" data-pts="${i.pts}" ${v[i.id] ? 'checked' : ''}><span class="l">${i.label}</span>${c.score ? `<span class="p">${i.pts < 0 ? '−' + -i.pts : '+' + i.pts}</span>` : ''}</label></div>`;
   };
   app.innerHTML = `
     <button class="back" id="back">‹ 所有公式</button>

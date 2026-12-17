@@ -151,6 +151,16 @@ small.np{font-size:.8em;font-weight:500;color:var(--muted);margin-left:1px}
 .ggrid button b{display:block}
 .ggrid button small.np{display:inline;margin-left:4px}
 @media (max-width:700px){.ggrid button small.np{display:none}.ggrid button{padding:8px 10px;font-size:14.5px}}
+/* 首頁精簡（2026-12-17）：欄寬有上限、長名稱換行，手機固定兩欄；側欄底部留給「切換／搜尋」按鈕 */
+.ggrid button{white-space:normal;line-height:1.4;padding-top:7px;padding-bottom:7px}
+.ggrid button small.np{display:none}
+@media (max-width:700px){.ggrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.ggrid button{overflow-wrap:anywhere;min-height:42px;line-height:1.32}}
+.gblk.home>.gh{margin:16px 0 8px}
+.hall{display:flex;justify-content:flex-end;margin:0 0 -32px;position:relative;z-index:1;pointer-events:none}.hall button{pointer-events:auto}
+.gblk.home:nth-child(2)>.gh{margin-top:0;padding-right:96px}
+.hall button{font:inherit;font-size:13.5px;border:1px solid var(--line);background:var(--bg);color:var(--muted);border-radius:8px;padding:3px 12px;cursor:pointer}
+.hall button:hover{border-color:var(--accent);color:var(--accent)}
+aside{padding-bottom:62px}
 /* 收合把手放大 */
 .gh.fold{gap:8px}
 .gh.fold::before{font-size:15px;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;
@@ -511,13 +521,16 @@ document.addEventListener('click', ev => {   // 離開前記住捲動位置，�
 }, true);
 
 function home() {
-  $('#view').innerHTML = `${D.groups.map(g => {
+  const allShut = D.groups.every(g => SHUT.home.has(g));
+  $('#view').innerHTML = `<div class="hall"><button type="button" id="hAll">${allShut ? '全部展開' : '全部收起'}</button></div>${D.groups.map(g => {
       const cs = D.classes.filter(c => c.group === g && (byCls.get(c.key) || []).length);
       return cs.length ? `<div class="gblk home${SHUT.home.has(g) ? ' shut' : ''}" style="--gc:${gc(g)}"><div class="gh fold" data-g="${esc(g)}">${esc(g)}</div><div class="ggrid gbody">${cs.map(c =>
-        `<button data-cls="${c.key}"><b>${nameHtml(c.name)}</b></button>`).join('')}</div></div>` : '';
+        `<button data-cls="${c.key}" title="${esc(c.name)}"><b>${nameHtml(c.name)}</b></button>`).join('')}</div></div>` : '';
     }).join('')}`;
   $('#view').querySelectorAll('[data-cls]').forEach(b => b.onclick = () => go('c', b.dataset.cls));
   $('#view').querySelectorAll('.gh.fold').forEach(h => h.onclick = () => toggleGroup(h.dataset.g, 'home', h));
+  $('#hAll').onclick = () => { SHUT.home.clear(); if (!allShut) D.groups.forEach(g => SHUT.home.add(g));
+    try { localStorage.setItem(SHUT_KEY.home, JSON.stringify([...SHUT.home])); } catch (e) { } home(); };
   sizeHome();
 }
 // 首頁類別按鈕：全部同寬同高（寬度照最長的類別名，括號說明另起一行）
@@ -531,7 +544,7 @@ function sizeHome() {
     const cs = getComputedStyle(bs[0]);
     const pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth) + 4;
     const w = Math.max(...bs.map(b => Math.max(...[...b.querySelectorAll('b')].map(tw))));
-    g.style.setProperty('--cw', Math.ceil(w + pad) + 'px');
+    g.style.setProperty('--cw', Math.min(210, Math.ceil(w + pad)) + 'px');
     g.style.setProperty('--ch', Math.ceil(Math.max(...bs.map(b => b.getBoundingClientRect().height))) + 'px');
   });
 }

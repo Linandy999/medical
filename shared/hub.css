@@ -2,6 +2,7 @@
 #hubBtn{position:fixed;left:14px;bottom:14px;z-index:40;display:flex;align-items:center;gap:6px;height:38px;padding:0 14px 0 12px;border-radius:999px;
   border:1px solid rgba(0,0,0,.14);background:rgba(255,253,248,.94);color:#2a2420;font:600 14px/1 -apple-system,"PingFang TC","Noto Sans TC",sans-serif;
   box-shadow:0 2px 10px rgba(0,0,0,.12);cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#hubBtn{transition:transform .2s,opacity .2s}#hubBtn.off{transform:translateY(70px);opacity:0;pointer-events:none}
 #hubBtn span{font-size:17px}#hubBtn em{font-style:normal}
 @media (max-width:860px){#hubBtn{height:40px;padding:0 12px}#hubBtn em{display:none}}
 @media print{#hubBtn,#hub{display:none!important}}
@@ -12,7 +13,7 @@
 #hub .hs{display:flex;gap:4px;padding:10px 12px 0;flex-wrap:wrap}
 #hub .hs a{padding:4px 12px;border-radius:999px;color:#776c5e;text-decoration:none;font-size:14px;border:1px solid transparent}
 #hub .hs a:hover{background:#f1ebe0}#hub .hs a.on{border-color:#e6dccb;background:#f1ebe0;color:#2a2420;font-weight:600}
-#hubQ{margin:10px 12px;padding:10px 14px;font:inherit;font-size:16px;border:1px solid #e6dccb;border-radius:10px;background:#fff;color:inherit;outline:none}
+#hubQ{width:auto;box-sizing:border-box;margin:10px 12px;padding:10px 14px;font:inherit;font-size:16px;border:1px solid #e6dccb;border-radius:10px;background:#fff;color:inherit;outline:none}
 #hubQ:focus{border-color:#b9a98f}
 #hubR{overflow:auto;padding:0 6px 10px}
 #hubR .hh{color:#776c5e;font-size:13.5px;padding:4px 10px;margin:0}
@@ -21,7 +22,7 @@
 #hubR a b{background:#ffe766;color:#222;border-radius:2px;font-weight:600}
 #hubR a.sel,#hubR a:hover{background:#f1ebe0}
 #hubR i{font-style:normal;font-size:11.5px;font-weight:700;padding:1px 7px;border-radius:6px;color:#fff;align-self:center;grid-row:span 2}
-#hubR i.t-kb{background:#6b5a45}#hubR i.t-calc{background:#0f6b5c}#hubR i.t-ekg{background:#a33a35}#hubR i.t-drug{background:#2e5fa8}
+#hubR i.t-kb{background:#6b5a45}#hubR i.t-calc{background:#0f6b5c}#hubR i.t-ekg{background:#a33a35}#hubR i.t-drug{background:#2e5fa8}#hubR i.t-pt{background:#c2410c}
 @media (prefers-color-scheme:dark){
   #hubBtn{background:rgba(40,36,32,.94);color:#eee5d8;border-color:rgba(255,255,255,.16)}
   #hub .hp{background:#24201c;color:#eee5d8}#hubQ{background:#1b1815;border-color:#3d362f}

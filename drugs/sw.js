@@ -1,6 +1,6 @@
 // 藥物索引 service worker：離線可用（2026-12）。有網路時一律先抓最新版，抓不到才用這台裝置上次存的。
 // 病人資料存在瀏覽器的 localStorage，不經過這裡，也不會被上傳。
-const CACHE = 'drugs-v1';
+const CACHE = 'drugs-v9';
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./'])).catch(() => {}).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('drugs-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));

@@ -8,7 +8,7 @@
   const SITES = [['kb', '知識庫', KB.href], ['calc', '計算機', BASE.href + 'medcalc/' + IX], ['ekg', 'EKG判讀', BASE.href + 'ekg/' + IX],
     ['drug', '藥物索引', BASE.href + 'drugs/' + IX], ['pt', '臨床模擬', BASE.href + 'sim/' + IX]];
   const here = (SITES.slice(1).find(s => location.pathname.startsWith(new URL(s[2]).pathname.replace(/index\.html$/, ''))) || SITES[0])[0];
-  const TAG = { kb: '知識庫', calc: '計算機', ekg: 'EKG', drug: '藥物' };
+  const TAG = { kb: '知識庫', calc: '計算機', ekg: 'EKG', drug: '藥物', pt: '模擬' };
   const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = new URL('hub.css', me).href; document.head.appendChild(css);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const btn = document.createElement('button'); btn.id = 'hubBtn'; btn.type = 'button'; btn.title = '切換網站、跨站搜尋（⌘K）';
@@ -16,22 +16,22 @@
   const box = document.createElement('div'); box.id = 'hub'; box.hidden = true;
   box.innerHTML = `<div class="hp" role="dialog" aria-label="跨站搜尋">
     <nav class="hs">${SITES.map(s => `<a href="${s[2]}" class="${s[0] === here ? 'on' : ''}" data-s="${s[0]}">${s[1]}</a>`).join('')}</nav>
-    <input id="hubQ" type="search" placeholder="搜尋主題、公式、EKG、藥名（例：hyponatremia、CrCl、Brugada、Tazocin）" autocomplete="off">
-    <div id="hubR"><p class="hh">輸入關鍵字，同時搜四個網站。↑↓ 選擇，Enter 開啟，Esc 關閉。</p></div></div>`;
+    <input id="hubQ" type="search" placeholder="搜尋主題、公式、EKG、藥名、病例（例：hyponatremia、CrCl、Brugada、Tazocin）" autocomplete="off">
+    <div id="hubR"><p class="hh">輸入關鍵字，同時搜所有網站。↑↓ 選擇，Enter 開啟，Esc 關閉。</p></div></div>`;
   document.body.appendChild(box);
   const q = box.querySelector('#hubQ'), R = box.querySelector('#hubR');
   let IDX = null, sel = 0, hits = [];
-  const load = () => IDX ? Promise.resolve(IDX) : fetch(new URL('hub-index.json', me).href, { cache: 'no-cache' }).then(r => r.json()).then(j => IDX = j.items.map(x => [...x, x[1].toLowerCase(), x[2].toLowerCase()])).catch(() => IDX = []);
+  const load = () => IDX ? Promise.resolve(IDX) : fetch(new URL('hub-index.json', me).href, { cache: 'no-cache' }).then(r => r.json()).then(j => IDX = j.items.map(x => [...x.slice(0, 4), x[1].toLowerCase(), (x[2] + ' ' + (x[4] || '')).toLowerCase()])).catch(() => IDX = []);
   const href = x => x[3].startsWith('#') ? KB.href + x[3] : BASE.href + x[3].replace('/', '/' + IX);
   function search() {
     const s = q.value.trim().toLowerCase();
-    if (!s) { R.innerHTML = '<p class="hh">輸入關鍵字，同時搜四個網站。↑↓ 選擇，Enter 開啟，Esc 關閉。</p>'; hits = []; return; }
+    if (!s) { R.innerHTML = '<p class="hh">輸入關鍵字，同時搜所有網站。↑↓ 選擇，Enter 開啟，Esc 關閉。</p>'; hits = []; return; }
     const sc = x => { const t = x[4]; if (t === s) return 0; if (t.startsWith(s)) return 1; if (new RegExp('(^|[\\s\\-（(/·、])' + s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(t)) return 2; if (t.includes(s)) return 3; if (x[5].includes(s)) return 5; return 9; };
     hits = IDX.map(x => [sc(x), x]).filter(a => a[0] < 9).sort((a, b) => a[0] - b[0] || (a[1][0] === here ? -1 : 0) - (b[1][0] === here ? -1 : 0) || a[1][1].length - b[1][1].length).slice(0, 40).map(a => a[1]);
     sel = 0;
     const hl = t => { const i = t.toLowerCase().indexOf(s); return i < 0 ? esc(t) : esc(t.slice(0, i)) + '<b>' + esc(t.slice(i, i + s.length)) + '</b>' + esc(t.slice(i + s.length)); };
     R.innerHTML = hits.length ? hits.map((x, i) => `<a href="${esc(href(x))}" data-i="${i}" class="${i ? '' : 'sel'}"><i class="t-${x[0]}">${TAG[x[0]]}</i><span>${hl(x[1])}</span><small>${esc(x[2])}</small></a>`).join('')
-      : '<p class="hh">四個網站都找不到。</p>';
+      : '<p class="hh">所有網站都找不到。</p>';
   }
   function mark() { R.querySelectorAll('a').forEach((a, i) => a.classList.toggle('sel', i === sel)); const a = R.querySelector('a.sel'); if (a) a.scrollIntoView({ block: 'nearest' }); }
   let t; q.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => load().then(search), 80); });
@@ -44,6 +44,10 @@
   function go(u) { close(); const n = new URL(u); if (n.pathname.replace(/index\.html$/, '') === location.pathname.replace(/index\.html$/, '') && n.hash) { location.hash = n.hash; } else location.href = u; }
   function open() { box.hidden = false; document.documentElement.classList.add('hub-open'); load(); setTimeout(() => { q.focus(); q.select(); }, 0); }
   function close() { box.hidden = true; document.documentElement.classList.remove('hub-open'); }
+  // 往下捲時先收起按鈕，不擋內文；往上捲或停在頂端就出現。有側欄的頁面按鈕在側欄底部的留白，不用收
+  let lastY = scrollY;
+  addEventListener('scroll', () => { const y = scrollY, d = y - lastY; if (Math.abs(d) < 8) return; lastY = y;
+    btn.classList.toggle('off', d > 0 && y > 60 && !(innerWidth > 860 && (here === 'ekg' || here === 'drug'))); }, { passive: true });
   btn.onclick = open;
   box.addEventListener('click', e => { if (e.target === box) close(); });
   addEventListener('keydown', e => {
