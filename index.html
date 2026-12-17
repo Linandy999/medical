@@ -222,9 +222,9 @@ mark.hl.has-note{box-shadow:inset 0 -2px 0 rgba(0,0,0,.28);cursor:pointer}
 
 /* ---------- 抽屜（原文出處）---------- */
 .drawer{position:fixed;inset:0 0 0 auto;width:min(520px,92vw);background:var(--panel);
-  border-left:1px solid var(--border);box-shadow:-8px 0 30px rgba(0,0,0,.16);
+  border-left:1px solid var(--border);
   transform:translateX(100%);transition:transform .18s ease;z-index:70;overflow-y:auto}
-.drawer.open{transform:none}
+.drawer.open{transform:none;box-shadow:-8px 0 30px rgba(0,0,0,.16)}
 .drawer-inner{padding:18px 20px}
 .drawer-close{position:absolute;top:12px;right:14px}
 .drawer h3{margin:0 0 6px;font-size:20px;font-weight:700}
@@ -1677,6 +1677,25 @@ body.no-aside main,html.boot-ov main{margin-inline:auto;width:100%}
 @media(max-width:600px){.route{grid-template-columns:44px minmax(0,1fr);padding-right:8px}.route-dot{width:44px;height:44px}.route-line::before{left:27px}.route-go{display:none}}
 @media(prefers-reduced-motion:reduce){.route{transition:none}}
 
+/* ===== 2026-12-17：全站搜尋鈕、相關工具、只看重點、複習範圍選單 ===== */
+.kb-tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0 12px;font-size:13px;color:var(--muted)}
+.kb-tools[hidden]{display:none}
+.kb-tools b{font-weight:600;margin-right:2px}.kb-tools b+a{margin-left:0}.kb-tools a~b{margin-left:8px}
+.kb-tools a{color:var(--text);text-decoration:none;border:1px solid var(--border);background:var(--panel);border-radius:999px;padding:2px 11px;line-height:1.6}
+.kb-tools a:hover{border-color:var(--accent);color:var(--accent)}
+.kb-tools a i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:.1em;background:#0f6b5c}.kb-tools a.e i{background:#a33a35}
+.rv-find{position:relative;margin:0 0 12px}
+.rv-find input{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:10px 14px;border:1px solid var(--border);border-radius:10px;background:var(--panel);color:var(--text)}
+.rv-find ul{list-style:none;margin:4px 0 0;padding:4px;border:1px solid var(--border);border-radius:10px;background:var(--panel);max-height:280px;overflow:auto}
+.rv-find ul:empty{display:none}
+.rv-find li button{display:flex;width:100%;gap:10px;justify-content:space-between;text-align:left;border:0;background:none;font:inherit;font-size:15.5px;padding:8px 10px;border-radius:7px;color:var(--text);cursor:pointer}
+.rv-find li button:hover{background:var(--accent-soft)}
+.rv-find li small{color:var(--muted);white-space:nowrap}
+@media print{.kb-tools,#hubOpen{display:none!important}}
+.rv-form label:has(#rvTp){flex:2.2}
+.rv-form select{min-width:0;max-width:100%;text-overflow:ellipsis}
+@media (max-width:760px){.rv-form label:has(#rvTp),.rv-form label:has(#rvPg){flex:1 1 100%}}
+
 #aiBtn,#aiPanel,#pmTabBtn,#view-pubmed,#hlToolbar [data-askai],[data-askai-entry]{display:none!important}
 
 /* ── 公開版專用 ───────────────────────── */
@@ -1709,6 +1728,7 @@ body.guest #noteNew{display:none}
   <div class="spacer"></div>
   <span class="pill" id="queuePill">佇列 0</span>
   <button id="aiBtn" class="ai-btn" hidden title="在右側問 Claude（用你的訂閱額度）">✦ 問 AI</button>
+  <button id="hubOpen" class="skin-btn hub-open-btn" title="搜尋全站內文、公式、EKG、藥名（⌘K）">⌕ 搜尋</button>
   <button id="skinBtn" class="skin-btn" title="切換新版／舊版外觀、字級與主色">🎨 外觀</button>
   <button id="loginBtn" hidden>登入</button>
   <button class="gear" id="gearBtn" data-view="settings" title="設定與管理">⚙<span class="gear-dot" id="gearDot" hidden></span></button>
@@ -1822,12 +1842,14 @@ body.guest #noteNew{display:none}
         <label id="topicReadBox" class="read-toggle" hidden title="記錄你讀過這個主題"><input type="checkbox" id="topicRead"><span>已讀</span></label>
       </div>
       <div class="sub" id="kbSub"></div>
+      <div class="kb-tools" id="kbTools" hidden></div>
       <details id="pageNoteFold" class="page-note-fold" hidden><summary id="pageNoteSum"></summary><div id="pageNoteBody" class="md"></div></details>
       <div class="toolbar">
         <input id="kbSearch" placeholder="在本主題內搜尋關鍵字／內容…">
         <label class="empty-toggle" title="關掉就只看有內容的分類；打開可看到完整的 11 項架構">
           <input type="checkbox" id="showEmptyCats"><span>顯示空白分類</span>
         </label>
+        <label class="empty-toggle" title="只留考過的條目和有畫記的條目"><input type="checkbox" id="keyOnly"><span>只看重點</span></label>
         <span class="small muted" id="emptyCatHint"></span>
       </div>
       <div class="sub-chips" id="kbSubChips" hidden></div>
@@ -2278,6 +2300,7 @@ body.guest #noteNew{display:none}
   </div>
 </div>
 
+<script src="shared/hub.js" defer></script>
 <style>
 #bootBox{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;
   justify-content:center;background:var(--bg,#fff)}
@@ -2294,7 +2317,7 @@ body.guest #noteNew{display:none}
 <script>
 (function () {
   var pre = document.createElement('link');
-  pre.rel = 'preload'; pre.as = 'script'; pre.href = 'app-b5b17827449f.js';
+  pre.rel = 'preload'; pre.as = 'script'; pre.href = 'app-d6040d02980b.js';
   document.head.appendChild(pre);
   var box = document.createElement('div');
   box.id = 'bootBox';
@@ -2303,12 +2326,12 @@ body.guest #noteNew{display:none}
     + '<div class="boot-bar"><i id="bootBar"></i></div></div>';
   document.body.appendChild(box);
   var msg = document.getElementById('bootMsg'), bar = document.getElementById('bootBar');
-  var TOTAL = 283505;                      // 未壓縮的位元組數，匯出時就算好了
+  var TOTAL = 283544;                      // 未壓縮的位元組數，匯出時就算好了
   function mb(n) { return (n / 1048576).toFixed(1); }
   function fail(what, detail) {
     bar.parentNode.style.display = 'none';
     msg.innerHTML = '<b>' + what + '</b><div class="boot-detail">' + detail + '</div>'
-      + '<div class="boot-detail">網址：data-f6c53bd92e2f.json</div>'
+      + '<div class="boot-detail">網址：data-b2e6f7aa884a.json</div>'
       + '<button class="boot-retry" onclick="location.reload()">重新載入</button>'
       + '<div class="boot-hint">若在醫院或公司網路，請換手機網路再試一次——'
       + '部分機構會擋掉 github.io。</div>';
@@ -2317,16 +2340,16 @@ body.guest #noteNew{display:none}
     window.__MEDKB__ = bundle.data;
     window.__SRC__ = bundle.src;
     var s = document.createElement('script');
-    s.src = 'app-b5b17827449f.js';
+    s.src = 'app-d6040d02980b.js';
     s.onload = function () {
       box.remove();
       // 註冊放最後：重複造訪就不必再等 2.6 MB，順便能離線看
       if (navigator.serviceWorker) navigator.serviceWorker.register('sw.js').catch(function () {});
     };
-    s.onerror = function () { fail('程式載入失敗', 'app-b5b17827449f.js 取不到'); };
+    s.onerror = function () { fail('程式載入失敗', 'app-d6040d02980b.js 取不到'); };
     document.body.appendChild(s);
   }
-  fetch('data-f6c53bd92e2f.json').then(function (r) {
+  fetch('data-b2e6f7aa884a.json').then(function (r) {
     if (!r.ok) throw new Error('HTTP ' + r.status);
     if (!r.body || !r.body.getReader) return r.text();   // 舊瀏覽器：沒有進度就直接等
     var reader = r.body.getReader(), chunks = [], got = 0;
@@ -2347,8 +2370,8 @@ body.guest #noteNew{display:none}
     // 自己寫進快取：service worker 是在這之後才註冊的，攔不到這一次下載。
     // 不補這一手，第一次造訪的 2.6 MB 會白抓，要到第二次才進得了快取。
     if (window.caches) {
-      caches.open('medkb-f6c53bd92e2f').then(function (c) {
-        c.put('data-f6c53bd92e2f.json', new Response(text, {
+      caches.open('medkb-b2e6f7aa884a').then(function (c) {
+        c.put('data-b2e6f7aa884a.json', new Response(text, {
           headers: { 'Content-Type': 'application/json' } }));
       }).catch(function () {});
     }

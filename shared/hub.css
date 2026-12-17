@@ -28,3 +28,10 @@
   #hub .hp{background:#24201c;color:#eee5d8}#hubQ{background:#1b1815;border-color:#3d362f}
   #hub .hs a.on,#hub .hs a:hover,#hubR a.sel,#hubR a:hover{background:#322c26;border-color:#3d362f;color:#eee5d8}
   #hub .hs a,#hubR a small,#hubR .hh{color:#a89c8c}}
+
+#hubR .hf{margin-top:6px;border-top:1px solid #e6dccb;padding-top:4px}#hubR .hf:first-child{border:0}
+#hubR .ht{font-weight:600}
+#hubR a span em{font-style:normal;color:#776c5e;font-size:12.5px;margin-left:8px}
+#hubR a small.sn{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.5}
+@media (prefers-color-scheme:dark){#hubR .hf{border-color:#3d362f}#hubR a span em{color:#a89c8c}}
+#hubR .hm{display:block;width:100%;border:0;background:none;font:inherit;font-size:13.5px;color:#2563eb;padding:8px 10px;text-align:left;cursor:pointer}

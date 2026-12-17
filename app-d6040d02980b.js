@@ -50,7 +50,7 @@
   // 這些端點只用核心資料，不必等大份資料
   const FAST = new Set(['/access', '/categories', '/highlight-colors', '/topics', '/pages', '/exam-stats',
     '/notes', '/highlights', '/highlights/orphans', '/knowledge', '/topics/:id/overview', '/exams',
-    '/exam-filters', '/images-index', '/review/drugs']);
+    '/exam-filters', '/images-index', '/review/drugs', '/kb-search']);
   setTimeout(() => loadRest().catch(() => {}), 300);
   const CATS = DB.categories || [];
   const nameOf = s => (CATS.find(c => c.slug === s) || {}).name || s;
@@ -120,6 +120,23 @@
   };
 
   /* 畫記不匯出（那是個人標註），一律回空集合，畫面自然就沒有畫記 */
+  /* 全站搜尋的條目內文：純文字索引獨立成檔（DB.text_file），第一次搜尋才下載 */
+  let textP = null;
+  R['/kb-search'] = async qs => {
+    const terms = lc(qs.get('q') || '').split(/[\s,，、]+/).filter(Boolean).slice(0, 6), limit = +(qs.get('limit') || 40);
+    if (!terms.length) return { items: [], total: 0 };
+    if (!textP) textP = (DB.text_file ? realFetch(DB.text_file).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      : Promise.resolve((DB.entries || []).map(e => [e.id, e.topic_id, e.section || '', ((e.summary_md || '') + ' ' + (e.table_md || '')).replace(/[*_`#>|]+|-{2,}/g, ' ').replace(/\s+/g, ' ').trim()])))
+      .then(rows => { const T = new Map((DB.topics || []).map(t => [t.id, t])); return rows.map(r => ({ r, t: T.get(r[1]) || {} })).map(x => ({ ...x, low: lc(x.r[2] + '\n' + x.r[3] + '\n' + x.t.name) })); })
+      .catch(err => { textP = null; throw err; });
+    const hit = (await textP).filter(x => terms.every(t => x.low.includes(t)));
+    const top = hit.filter(x => lc(x.r[2]).includes(terms[0])), rest = hit.filter(x => !lc(x.r[2]).includes(terms[0]));
+    const ord = (a, b) => (a.t.page_id || 0) - (b.t.page_id || 0) || (a.t.sort || 0) - (b.t.sort || 0) || a.r[0] - b.r[0];
+    return { total: hit.length, items: top.sort(ord).concat(rest.sort(ord)).slice(0, limit).map(({ r, t }) => {
+      const i = Math.max(0, lc(r[3]).indexOf(terms[0]) - 24);
+      return { id: r[0], topic_id: r[1], page_id: t.page_id, topic_name: t.name || '', section: r[2], snippet: (i ? '…' : '') + r[3].slice(i, i + 110) }; }) };
+  };
+
   R['/highlights'] = () => ({ highlights: {} });
   R['/highlights/orphans'] = () => ({ highlights: [] });
 
@@ -885,6 +902,7 @@ async function loadTopics() {
     $('#kbBody').innerHTML =
       '<div class="empty-note">從左側選一個疾病主題開始閱讀。</div>';
     $('#kbTitle').textContent = '尚未選擇疾病主題';
+    renderTopicTools();
     $('#kbSub').innerHTML = '';
     $('#topicEdit').hidden = true; $('#topicReadBox').hidden = true;
     const hint = $('#emptyCatHint'); if (hint) hint.textContent = '';
@@ -985,7 +1003,7 @@ function renderTopics() {
     const onExams = $('#view-exams').classList.contains('active');
     if (+el.dataset.id === state.topicId) {   // 再點一次收合
       state.topicId = null; state.overview = []; syncLocHash();
-      renderTopics(); $('#kbBody').innerHTML = ''; $('#kbTitle').textContent = '尚未選擇疾病主題';
+      renderTopics(); $('#kbBody').innerHTML = ''; $('#kbTitle').textContent = '尚未選擇疾病主題'; renderTopicTools();
       state.topic = null; $('#topicEdit').hidden = true; $('#topicReadBox').hidden = true;
       if (onExams) loadExamQuestions(false);
       return;
@@ -1163,6 +1181,7 @@ async function selectTopic(id) {
   $('#topicEdit').hidden = !state.isAdmin;
   syncReadBox();
   $('#kbSub').innerHTML = '';
+  renderTopicTools();
   await loadKnowledge();
   renderCatNav(state.overview);   // 有了 sections 才知道「只有考題」的分類其實不算空
   if ($('#view-exams').classList.contains('active')) loadExamQuestions(false);
@@ -1269,6 +1288,14 @@ function renderBySub(s, subs) {
 
 function renderKnowledge(sections) {
   renderSubChips();
+  let keyN = null;
+  if (state.keyOnly) {
+    keyN = keyFilter(sections); sections = keyN.out;
+    if (!sections.length) {
+      $('#kbBody').innerHTML = '<div class="empty-note">這個主題沒有考過或畫記的條目。取消「只看重點」可以看全部內容。</div>';
+      $('#emptyCatHint').textContent = `重點 0／${keyN.all} 則`; return;
+    }
+  }
   const subs = topicSubs();
   const grouped = subs.length >= 2 && !currentSub();
   // 隱藏空分類後重新連續編號（1、2、3…），不留下 1、2、6、8 這種跳號
@@ -1294,6 +1321,7 @@ function renderKnowledge(sections) {
       ${renderExamBlock(s)}
     </section>`).join('');
   renderEmptyHint(hidden);
+  if (keyN) $('#emptyCatHint').textContent = `重點 ${keyN.kept}／${keyN.all} 則`;
   applyAllHighlights();
   bindEntryActions();
   bindCatFolding();
@@ -2427,6 +2455,26 @@ function bindFigCards() {
 
 /* 從圖表分頁跳回原條目：切到知識庫、選好主題、捲到那張卡片並閃一下。
    topicId 由圖表索引直接帶過來，不必再打一次 API。 */
+/* 捲到某一則並停準：途中圖片陸續載入會把版面推開，所以盯 3 秒、跑掉就補正；使用者自己一動就放手 */
+let settleStop = null;
+function settleOn(card) {
+  if (settleStop) settleStop();
+  const aim = () => card.querySelector('mark.jump-hit') || card;
+  const go = smooth => { const el = aim(), tall = el.getBoundingClientRect().height > innerHeight * .7;
+    el.scrollIntoView({ block: tall ? 'start' : 'center', behavior: smooth ? 'smooth' : 'auto' });
+    if (tall) window.scrollBy(0, -90); };
+  const near = Math.abs(card.getBoundingClientRect().top) < innerHeight * 3;
+  const t0 = Date.now(), evs = ['wheel', 'touchstart', 'keydown', 'mousedown'];
+  const stop = settleStop = () => { clearInterval(iv); evs.forEach(e => removeEventListener(e, stop)); if (settleStop === stop) settleStop = null; };
+  const iv = setInterval(() => {
+    if (!card.isConnected || Date.now() - t0 > 3000) return stop();
+    if (near && Date.now() - t0 < 700) return;                       // 平滑捲動還在跑
+    const r = aim().getBoundingClientRect();
+    if (r.top < 50 || r.top > innerHeight * .75) go(false);
+  }, 150);
+  evs.forEach(e => addEventListener(e, stop, { passive: true }));
+  go(near);
+}
 async function jumpToEntry(entryId, topicId, opts) {
   if (!topicId) { toast('找不到來源條目', true); return; }
   try {
@@ -2450,10 +2498,12 @@ async function jumpToEntry(entryId, topicId, opts) {
         renderCatNav(state.overview);
         card = $(`.card[data-entry="${entryId}"]`);
       }
+      // 開著「只看重點」而這則不是重點：關掉再找
+      if (!card && state.keyOnly) { setKeyOnly(false); renderKnowledge(state.sections); card = $(`.card[data-entry="${entryId}"]`); }
       if (!card) { toast('這一則目前不在畫面上', true); return; }
       const sec = card.closest('.cat');
       if (sec && sec.classList.contains('folded')) sec.classList.remove('folded');   // 只在畫面上展開，不改記憶的收合設定
-      card.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      settleOn(card);
       card.classList.add('flash');
       setTimeout(() => card.classList.remove('flash'), 1600);
       // 從複習頁（藥物索引、題目的對應內文）跳過來時，暫時把這則標色，
@@ -4737,6 +4787,86 @@ $('#pmReader').addEventListener('click', ev => {
   if (t.matches('.pmc-fig img')) t.classList.toggle('big');
 });
 
+
+/* ===== 上一頁／下一頁（2026-12-17）：換主題、換分頁都留一筆瀏覽紀錄，連捲動位置一起記 ===== */
+const NAV = { ready: false, pop: false, n: 0, cur: 0, key: '', at: 0, ys: new Map(), seen: '' };
+addEventListener('scroll', () => { if (!NAV.pop) NAV.ys.set(NAV.cur, window.scrollY); }, { passive: true });
+function navState() {
+  const v = ($$('.view.active')[0] || { id: 'view-overview' }).id.slice(5), g = state.scope === 'global';
+  return { v, scope: g ? 'global' : 'page', page: g ? null : state.pageId, topic: g ? null : state.topicId || null };
+}
+function navSync(h) {
+  const st = navState(), key = JSON.stringify(st), url = h || location.pathname + location.search;
+  if (key === NAV.key && h === location.hash) return;
+  // 還在啟動、正在回上一頁，或一個動作連續換兩次狀態（先切分頁、再選主題）：改寫同一筆，不多留一筆
+  const same = !NAV.ready || NAV.pop || key === NAV.key || Date.now() - NAV.at < 400;
+  if (!same) NAV.cur = ++NAV.n;
+  history[same ? 'replaceState' : 'pushState']({ ...st, n: NAV.cur }, '', url);
+  NAV.key = key; NAV.seen = location.hash;
+  if (!same) { NAV.at = Date.now(); window.scrollTo(0, 0); }   // 換到新的一頁就從頭看
+}
+async function navGo(st) {
+  const loc = st ? null : readLocHash();
+  NAV.pop = true; const fresh = !st;
+  try {
+    if (!st) st = loc && (state.pages || []).some(p => p.id === loc.page) ? { v: 'kb', scope: 'page', page: loc.page, topic: loc.topic } : { v: 'overview', scope: 'global' };
+    state.scope = st.scope;
+    if (st.page && (st.page !== state.pageId || (st.topic && !state.topics.some(t => t.id === st.topic)))) {
+      state.pageId = st.page; state.topicId = null;
+      try { localStorage.setItem('pageId', String(st.page)); } catch (e) { }
+      renderPageSelect(); await loadTopics();
+    }
+    if (st.scope === 'page' && !st.topic && state.topicId) { state.topicId = null; await loadTopics(); }
+    if (st.v === 'kb' && st.topic) collapseAsideOnPhone();
+    if (loc && loc.entry) await jumpToEntry(loc.entry, loc.topic, { mark: loc.mark });
+    else {
+      if (st.topic && st.topic !== state.topicId) { showView(st.v); await selectTopic(st.topic); } else showView(st.v);
+      const y = fresh ? 0 : NAV.ys.get(st.n) || 0;
+      [40, 300].forEach(ms => setTimeout(() => window.scrollTo(0, y), ms));
+    }
+  } catch (e) { toast(e.message, true); }
+  if (fresh) NAV.cur = ++NAV.n; else NAV.cur = st.n || 0;
+  NAV.key = ''; navSync(location.hash && readLocHash() ? `#/p/${state.pageId}` + (state.topicId ? `/t/${state.topicId}` : '') : '');
+  setTimeout(() => { NAV.pop = false; }, 450);
+}
+addEventListener('popstate', e => {
+  if (!NAV.ready || document.body.classList.contains('lb-open')) return;
+  NAV.seen = location.hash; navGo(e.state && e.state.v ? e.state : null);
+});
+addEventListener('hashchange', () => { if (NAV.ready && location.hash !== NAV.seen) { NAV.seen = location.hash; navGo(null); } });
+
+/* ===== 全站搜尋的「條目內文」：hub.js 呼叫 ===== */
+window.__kbFind = async q => (await api('/kb-search?limit=40&q=' + encodeURIComponent(q)));
+
+/* ===== 主題相關的計算公式與心電圖章節 ===== */
+const TL = {263:[["map","qtc"],["s501","s41"]],15:[["heart","ldl"],["s337","s401"]],14:[["heart"],["s337","s368","s388","s395","s414"]],11:[["egfr","infusion"],["s103","s119"]],23:[["map","egfr"],["s103"]],25:[["ldl"],[]],26:[[],["s103","s299","s420"]],28:[[],["s424","s430"]],19:[[],["s148","s189","s211"]],20:[[],["s235","s195","s255","s313"]],21:[["cha2ds2-vasc","has-bled","crcl"],["s220"]],22:[["qtc"],["s250","s263","s252","s270","s301"]],27:[["map"],[]],24:[["wells-pe","wells-dvt","aa-gradient"],["s449"]],29:[[],["s97","s107"]],31:[["map","sofa2","qsofa","infusion"],[]],255:[["infusion","gcs"],["s250","s263","s468"]],16:[[],["s104"]],17:[[],["s88","s220"]],280:[["egfr","map"],[]],71:[["abx"],[]],41:[["egfr","fena","feurea"],[]],32:[["fena","feurea","crcl","k-replace"],["s468"]],33:[["egfr","crcl","corr-ca"],["s468"]],42:[["anion-gap","winters","corr-na","osm","fwd","adrogue","na-replace","k-replace","corr-ca","ca-replace","p-replace"],["s467","s479","s488"]],36:[[],["s468"]],37:[["egfr"],[]],38:[["egfr","albumin"],[]],46:[["anion-gap","k-replace"],["s474"]],47:[["egfr"],[]],254:[["egfr","crcl"],[]],35:[["crcl","abx"],[]],67:[["gbs","child-pugh"],[]],62:[["gbs"],[]],50:[["child-pugh","meld-na","gbs","albumin"],[]],51:[["child-pugh","meld-na","fib-4"],[]],57:[["child-pugh","meld-na","fib-4"],[]],48:[["fib-4","child-pugh"],[]],49:[["fib-4","meld-na"],[]],55:[["meld-na"],[]],52:[["meld-na","child-pugh"],[]],54:[["bisap","apache2"],[]],59:[["qsofa","abx"],[]],268:[["bmi","ibw","albumin"],[]],267:[["gbs"],[]],69:[["child-pugh"],[]],265:[["aa-gradient","winters"],[]],79:[["aa-gradient","wells-pe"],[]],77:[["curb-65","psi","abx"],[]],73:[["curb-65","psi","abx"],[]],83:[["aa-gradient","winters"],["s444"]],81:[["bmi"],[]],89:[["sofa","sofa2","apache2","aa-gradient","ibw","infusion","gcs"],[]],295:[["qsofa","sofa2"],[]],296:[["qsofa","sofa2","abx"],[]],97:[["abx","crcl"],[]],96:[["abx"],[]],90:[["abx","gcs"],[]],91:[["abx"],[]],92:[["abx"],[]],93:[["abx"],[]],95:[["abx"],[]],98:[["abx"],[]],99:[["abx"],[]],187:[["abx"],[]],188:[["abx"],[]],189:[["abx"],[]],190:[["abx"],[]],191:[["abx"],[]],128:[["osm","anion-gap","corr-na","k-replace","egfr"],[]],124:[["osm","fwd","na-replace"],[]],125:[["na-replace"],["s468"]],133:[["corr-ca","ca-replace"],["s479"]],134:[["corr-ca"],[]],126:[["bmi","ibw"],[]],129:[["bmi","ldl","fib-4"],[]],123:[[],["s462","s220"]],143:[["prbc"],[]],144:[["prbc","plt"],[]],157:[["plt"],[]],155:[["prbc","plt","albumin"],[]],146:[["plt"],[]],148:[["plt"],[]],159:[["wells-dvt","wells-pe"],[]],160:[["cha2ds2-vasc","has-bled","crcl"],[]],166:[["corr-ca","na-replace"],["s480","s468"]],165:[["bmi","crcl"],[]],183:[["crcl"],[]],186:[["anion-gap","osm","gcs"],["s570","s302"]],287:[["crcl","ibw","infusion"],[]],304:[[],["s456","s459"]],228:[["nihss","cha2ds2-vasc"],[]],229:[["nihss","cha2ds2-vasc"],[]],230:[["gcs","nihss"],[]],231:[["gcs"],["s452"]],242:[["gcs"],[]],256:[["gcs","osm","infusion"],[]],251:[["osm","p-replace"],[]],252:[["qtc"],["s302"]],284:[["heart","wells-pe"],["s337","s424","s449"]],290:[["gcs","osm","corr-na"],[]],286:[["qsofa"],[]],288:[[],["s148","s211"]],281:[["bisap"],[]]};
+const TL_C = {"bmi":"BMI／體表面積","ibw":"理想體重","egfr":"eGFR","crcl":"CrCl","fena":"FENa","feurea":"FEUrea","corr-na":"校正血鈉","corr-ca":"校正血鈣","osm":"滲透壓差","fwd":"自由水缺乏量","adrogue":"輸液對血鈉的影響","anion-gap":"Anion gap","winters":"Winter 公式","aa-gradient":"A-a／P/F","map":"MAP","qtc":"QTc","ldl":"LDL-C","cha2ds2-vasc":"CHA₂DS₂-VASc","heart":"HEART","has-bled":"HAS-BLED","meld-na":"MELD-Na","child-pugh":"Child-Pugh","fib-4":"FIB-4","gbs":"Glasgow-Blatchford","bisap":"BISAP","qsofa":"qSOFA","curb-65":"CURB-65","wells-pe":"Wells PE","wells-dvt":"Wells DVT","gcs":"GCS","k-replace":"補鉀","na-replace":"補鈉","ca-replace":"補鈣","p-replace":"補磷","albumin":"白蛋白補充","prbc":"pRBC 輸注","plt":"血小板輸注","nihss":"NIHSS","sofa":"SOFA","sofa2":"SOFA-2","apache2":"APACHE II","psi":"PSI","infusion":"連續輸注劑量","abx":"抗生素劑量表"};
+const TL_E = {"s501":"判讀順序","s41":"正常波形","s337":"缺血的心電圖變化","s401":"運動測試","s368":"MI 類型","s388":"下壁 MI","s395":"後壁 MI","s414":"RVMI","s103":"心室肥厚","s119":"LBBB","s299":"RV dysplasia","s420":"章魚壺","s424":"急性心包膜炎","s430":"心包膜積液","s148":"SA node","s189":"Sick sinus","s211":"AV block","s235":"PSVT","s195":"Atrial tachycardia","s255":"寬 QRS 鑑別","s313":"Pre-excitation","s220":"AF／Flutter","s250":"VT","s263":"VF","s252":"Torsades","s270":"Brugada","s301":"QT 延長／縮短","s302":"Long QT","s449":"PE","s97":"RA 擴大","s107":"RVH","s104":"LVH","s88":"心房肥厚","s468":"高血鉀","s474":"低血鉀","s467":"血鉀","s479":"血鈣","s480":"高血鈣","s488":"血鎂","s444":"COPD","s462":"內分泌","s570":"Digoxin","s456":"低體溫","s459":"高體溫","s452":"SAH"};
+function renderTopicTools() {
+  const box = $('#kbTools'), t = TL[state.topicId]; if (!box) return;
+  box.hidden = !t; if (!t) { box.innerHTML = ''; return; }
+  const pub = window.__HUB_PUB__ || '', base = pub || (window.__MEDKB__ ? '' : '/static/'), ix = pub || window.__MEDKB__ ? '' : 'index.html', tg = pub ? ' target="_blank" rel="noopener"' : '';
+  const row = (lab, ids, nm, dir, cls) => ids.length ? `<b>${lab}</b>` + ids.map(i => `<a class="${cls}" href="${base}${dir}/${ix}#${i}"${tg}><i></i>${esc(nm[i])}</a>`).join('') : '';
+  box.innerHTML = row('計算機', t[0], TL_C, 'medcalc', 'c') + row('EKG', t[1], TL_E, 'ekg', 'e');
+}
+
+/* ===== 只看重點：考過的（人工確認過的考點）和有畫記的條目 ===== */
+const isKeyEntry = e => (e.exam_points || []).some(q => !q.auto) || (e.highlights || []).length > 0;
+function keyFilter(sections) {
+  let all = 0, kept = 0;
+  const out = sections.map(s => {
+    const sources = s.sources.map(g => ({ ...g, entries: g.entries.filter(e => { all++; const k = isKeyEntry(e); if (k) kept++; return k; }) })).filter(g => g.entries.length);
+    return { ...s, sources, count: sources.reduce((n, g) => n + g.entries.length, 0) };
+  }).filter(s => s.count);
+  return { out, all, kept };
+}
+$('#keyOnly').checked = state.keyOnly = (() => { try { return localStorage.getItem('kbKeyOnly') === '1'; } catch (e) { return false; } })();
+function setKeyOnly(on) {
+  state.keyOnly = on; $('#keyOnly').checked = on;
+  try { localStorage.setItem('kbKeyOnly', on ? '1' : '0'); } catch (e) { }
+}
+$('#keyOnly').onchange = ev => { setKeyOnly(ev.target.checked); if (state.sections) renderKnowledge(state.sections); };
+
 /* ================= init ================= */
 (async function init() {
   const { categories } = await api('/categories');
@@ -4758,13 +4888,15 @@ $('#pmReader').addEventListener('click', ev => {
     await loadTopics();
     if (loc.topic && state.topics.some(t => t.id === loc.topic)) {
       if (loc.entry) jumpToEntry(loc.entry, loc.topic, { mark: loc.mark });
-      else { await selectTopic(loc.topic); restoreScroll(); }
+      else { collapseAsideOnPhone(); await selectTopic(loc.topic); restoreScroll(); }   // 手機帶主題進來：直接看內文，不先蓋上目錄
     } else syncLocHash();
   } else {
     await loadTopics();
     state.scope = 'global';
     showView('overview');
   }
+  NAV.ready = true; NAV.key = JSON.stringify(navState()); NAV.seen = location.hash;
+  dispatchEvent(new Event('kb-ready'));
   await refreshStatus();
   setInterval(refreshStatus, 4000);
 })();
@@ -4782,7 +4914,7 @@ function syncLocHash() {
   const kb = $('#view-kb');
   const onKb = kb && kb.classList.contains('active') && state.scope !== 'global';
   const h = onKb && state.pageId ? `#/p/${state.pageId}` + (state.topicId ? `/t/${state.topicId}` : '') : '';
-  if (h !== location.hash) history.replaceState(null, '', h || location.pathname + location.search);
+  navSync(h);
 }
 function restoreScroll() {
   let y = 0;
@@ -4992,28 +5124,44 @@ function rvDashHome(box, wc, st) {
   });
   rvModeBody();
 }
+/* 範圍選單：先選科別、再選主題；上面一格可以直接打字找主題（中英文都行） */
+const rvFindHtml = '<div class="rv-find"><input id="rvFind" type="search" autocomplete="off" placeholder="打字找主題，例：心衰竭、hepatitis" aria-label="找主題"><ul id="rvFound"></ul></div>';
+const rvPickHtml = id => `<input type="hidden" id="${id}"><label>科別<select id="rvPg"></select></label><label>主題<select id="rvTp"></select></label>`;
+function rvBindPick(id, init, o) {
+  // o.bare：只能選單一主題，隱藏欄位存純數字（內文抽考）；否則存 all／p:科別／t:主題（考古題）
+  const hid = $('#' + id), pg = $('#rvPg'), tp = $('#rvTp'), f = $('#rvFind'), ul = $('#rvFound');
+  const all = (RV.topicsAll || []).filter(o.ok).sort((a, b) => a.sort - b.sort), n = v => o.count ? `（${o.count(v)} 題）` : '';
+  const set = v => {
+    const t = v.startsWith('t:') && all.find(x => x.id === +v.slice(2)), p = t ? t.page_id : v.startsWith('p:') ? +v.slice(2) : 0;
+    pg.innerHTML = (o.all ? '<option value="">全部科別</option>' : '<option value="">選科別…</option>') + (RV.pages || []).filter(x => all.some(y => y.page_id === x.id)).map(x => `<option value="${x.id}"${x.id === p ? ' selected' : ''}>${esc(x.name)}</option>`).join('');
+    const pv = pg.value;
+    tp.disabled = !pv;
+    tp.innerHTML = `<option value="">${!pv ? (o.all ? '全部主題' + n('all') : '先選科別') : o.bare ? '選一個主題…' : '整科' + n('p:' + pv)}</option>` + (pv ? all.filter(x => x.page_id === +pv).map(x => `<option value="${x.id}"${t && x.id === t.id ? ' selected' : ''}>${esc(x.name)}${o.count ? n('t:' + x.id) : ''}</option>`).join('') : '');
+    hid.value = tp.value ? (o.bare ? tp.value : 't:' + tp.value) : o.bare ? '' : pv ? 'p:' + pv : 'all';
+    o.change();
+  };
+  pg.onchange = () => set(pg.value ? 'p:' + pg.value : 'all');
+  tp.onchange = () => set(tp.value ? 't:' + tp.value : 'p:' + pg.value);
+  const hits = () => { const k = f.value.trim().toLowerCase(); return k ? all.filter(t => (t.name + ' ' + (t.name_en || '')).toLowerCase().includes(k)).slice(0, 12) : []; };
+  f.oninput = () => { const h = hits(); ul.innerHTML = h.length ? h.map(t => `<li><button type="button" data-t="${t.id}"><span>${esc(t.name)}</span><small>${esc(rvPageName(t.page_id))}</small></button></li>`).join('') : f.value.trim() ? '<li class="muted small" style="padding:8px 10px">找不到符合的主題</li>' : ''; };
+  const take = id2 => { f.value = ''; ul.innerHTML = ''; set('t:' + id2); };
+  f.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { const h = hits(); if (h.length) take(h[0].id); } };
+  ul.onclick = e => { const b = e.target.closest('[data-t]'); if (b) take(b.dataset.t); };
+  set(String(init));
+}
 function rvModeBody() {
   $$('[data-mode]').forEach(b => b.classList.toggle('active', b.dataset.mode === RV.mode));
   const body = $('#rvModeBody');
   if (RV.mode === 'exam') {
-    const opts = [];
-    if (state.topicId && rvTopic(state.topicId)) opts.push([`t:${state.topicId}`, `目前主題：${rvTopic(state.topicId).name}`]);
-    if (state.pageId) opts.push([`p:${state.pageId}`, `目前科別：${rvPageName(state.pageId)}`]);
-    (RV.pages || []).forEach(p => { if (p.id !== state.pageId) opts.push([`p:${p.id}`, `科別：${p.name}`]); });
-    opts.push(['all', '全部考古題']);
     const topicsWithQ = new Set((RV.qs || []).flatMap(q => (q.topics || []).map(t => t.topic_id)));
-    (RV.topicsAll || []).filter(t => topicsWithQ.has(t.id) && t.id !== state.topicId)
-      .forEach(t => opts.push([`t:${t.id}`, `主題：${t.name}`]));
-    const last = rvStore.get('lastScope', opts[0][0]);
-    body.innerHTML = `<div class="rv-form">
-        <label>範圍<select id="rvScope">${opts.map(([v, l]) =>
-          `<option value="${esc(v)}"${v === last ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
+    const last = rvStore.get('lastScope', state.topicId && topicsWithQ.has(state.topicId) ? `t:${state.topicId}` : state.pageId ? `p:${state.pageId}` : 'all');
+    body.innerHTML = `${rvFindHtml}<div class="rv-form">${rvPickHtml('rvScope')}
         <label>題數<select id="rvN">${[10, 20, 50, 0].map(n => `<option value="${n}">${n ? n + ' 題' : '全部'}</option>`).join('')}</select></label>
         <label>順序<select id="rvOrder"><option value="rand">隨機</option><option value="seq">依年份</option></select></label>
         <button class="primary rv-go" id="rvStart">開始</button>
       </div>`;
     const upd = () => { $('#rvStart').disabled = !rvExamPool($('#rvScope').value).length; };
-    $('#rvScope').onchange = upd; upd();
+    rvBindPick('rvScope', last, { all: true, ok: t => topicsWithQ.has(t.id), count: v => rvExamPool(v).length, change: upd });
     $('#rvStart').onclick = () => {
       const scope = $('#rvScope').value; rvStore.set('lastScope', scope);
       let pool = rvExamPool(scope);
@@ -5024,7 +5172,7 @@ function rvModeBody() {
     };
   } else if (RV.mode === 'cloze') {
     const cur = state.topicId || rvStore.get('clozeTopic', null);
-    body.innerHTML = `<div class="rv-form"><label>主題<select id="rvClozeTopic"><option value="">選一個主題…</option>${rvTopicOptions(cur)}</select></label>
+    body.innerHTML = `${rvFindHtml}<div class="rv-form">${rvPickHtml('rvClozeTopic')}
         <button class="primary rv-go" id="rvClozeGo" disabled>出題</button></div>
       <div class="muted small" id="rvClozeN"></div>`;
     const sel = $('#rvClozeTopic');
@@ -5039,7 +5187,7 @@ function rvModeBody() {
       $('#rvClozeN').textContent = bank.length || canGen ? '' : items.length ? '這個主題還沒有題庫，先用內文自動出題' : '這個主題的內文不夠出題';
       $('#rvClozeGo').disabled = !items.length && !canGen;
     };
-    sel.onchange = check; check();
+    rvBindPick('rvClozeTopic', cur ? 't:' + cur : state.pageId ? 'p:' + state.pageId : '', { ok: () => true, change: check, bare: true });
     $('#rvClozeGo').onclick = async () => {
       $('#rvClozeGo').disabled = true; $('#rvClozeN').textContent = '出題中…';
       const st = $('#rvClozeN');
