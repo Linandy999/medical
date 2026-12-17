@@ -1293,7 +1293,7 @@ function renderKnowledge(sections) {
     keyN = keyFilter(sections); sections = keyN.out;
     if (!sections.length) {
       $('#kbBody').innerHTML = '<div class="empty-note">這個主題沒有考過或畫記的條目。取消「只看重點」可以看全部內容。</div>';
-      $('#emptyCatHint').textContent = `重點 0／${keyN.all} 則`; return;
+      $('#emptyCatHint').textContent = `考過 0／${keyN.all} 則`; return;
     }
   }
   const subs = topicSubs();
@@ -1321,7 +1321,7 @@ function renderKnowledge(sections) {
       ${renderExamBlock(s)}
     </section>`).join('');
   renderEmptyHint(hidden);
-  if (keyN) $('#emptyCatHint').textContent = `重點 ${keyN.kept}／${keyN.all} 則`;
+  if (keyN) $('#emptyCatHint').textContent = `${keyN.what} ${keyN.kept}／${keyN.all} 則`;
   applyAllHighlights();
   bindEntryActions();
   bindCatFolding();
@@ -4850,15 +4850,17 @@ function renderTopicTools() {
   box.innerHTML = row('計算機', t[0], TL_C, 'medcalc', 'c') + row('EKG', t[1], TL_E, 'ekg', 'e');
 }
 
-/* ===== 只看重點：考過的（人工確認過的考點）和有畫記的條目 ===== */
-const isKeyEntry = e => (e.exam_points || []).some(q => !q.auto) || (e.highlights || []).length > 0;
+/* ===== 只看重點：以考過（已連結考題）的條目優先；整個主題都沒考過，才改列有畫記的 ===== */
+const isExamined = e => (e.exam_points || []).some(q => !q.auto);
+const isMarked = e => (e.highlights || []).length > 0;
 function keyFilter(sections) {
   let all = 0, kept = 0;
+  const byExam = sections.some(s => s.sources.some(g => g.entries.some(isExamined))), isKeyEntry = byExam ? isExamined : isMarked;
   const out = sections.map(s => {
     const sources = s.sources.map(g => ({ ...g, entries: g.entries.filter(e => { all++; const k = isKeyEntry(e); if (k) kept++; return k; }) })).filter(g => g.entries.length);
     return { ...s, sources, count: sources.reduce((n, g) => n + g.entries.length, 0) };
   }).filter(s => s.count);
-  return { out, all, kept };
+  return { out, all, kept, what: byExam ? '考過' : '沒有考過的，改列有畫記' };
 }
 $('#keyOnly').checked = state.keyOnly = (() => { try { return localStorage.getItem('kbKeyOnly') === '1'; } catch (e) { return false; } })();
 function setKeyOnly(on) {
