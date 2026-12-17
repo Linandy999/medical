@@ -843,11 +843,12 @@ function showView(v) {
   $$('.view').forEach(el => el.classList.toggle('active', el.id === 'view-' + v));
   $$('nav.tabs button').forEach(x => x.classList.toggle('active', x.dataset.view === v));
   $('#gearBtn').classList.toggle('active', v === 'settings');
+  $('#moreBtn').classList.toggle('active', !!$('#moreMenu button.active'));
   // 「總覽情境」：從總覽進來的考古題與影像不綁科別，一律顯示全部；
   // 知識庫與圖表需要子頁脈絡，所以這時候不給進。
   const globalView = (state.scope === 'global' || v === 'settings');
   // 複習頁不需要疾病主題清單，進來就收起側欄，版面留給題目
-  document.body.classList.toggle('no-aside', globalView || v === 'review');
+  document.body.classList.toggle('no-aside', globalView || v === 'review' || v === 'study');
   document.body.classList.toggle('on-overview', globalView);
   if (v === 'overview') loadPages();
   if (v === 'settings') loadSettings();
@@ -858,6 +859,7 @@ function showView(v) {
     const bk = $('#rvBack'); if (bk && bk.dataset.view === 'exams') bk.hidden = true;
   }
   if (v === 'review') { initReview(); const bk = $('#rvBack'); if (bk) bk.hidden = true; }
+  if (v === 'study') { studyRender(); const bk = $('#rvBack'); if (bk) bk.hidden = true; }
   if (v === 'figs') loadFigures();
   if (v === 'imgs') loadImages();
   if (v === 'pubmed') setTimeout(() => $('#pmQ').focus(), 30);
@@ -866,7 +868,9 @@ function showView(v) {
   renderCatNav(state.overview.length ? state.overview : null);
   syncLocHash();
 }
-$$('nav.tabs button, #gearBtn').forEach(b => b.onclick = () => {
+$$('nav.tabs button[data-view], #gearBtn').forEach(b => b.onclick = () => {
+  closeMore();
+  if (b.dataset.view === 'study' && studyResume()) return;
   if (b.dataset.view === 'overview') state.scope = 'global';
   showView(b.dataset.view);
 });
@@ -1186,6 +1190,8 @@ async function selectTopic(id) {
   renderCatNav(state.overview);   // 有了 sections 才知道「只有考題」的分類其實不算空
   if ($('#view-exams').classList.contains('active')) loadExamQuestions(false);
   if ($('#view-notes').classList.contains('active')) loadNotes();
+  if ($('#view-study').classList.contains('active')) studyRender();
+  try { localStorage.setItem('lastTopic', JSON.stringify({ page: state.pageId, topic: id, name: ov.topic.name })); } catch (e) { }
 }
 
 
@@ -3966,6 +3972,7 @@ async function loadAccess() {
   }
   state.accessLoaded = true;
   applyAccessUI();
+  studyProbe();
 }
 function applyAccessUI() {
   const guest = !state.isAdmin;
@@ -4550,6 +4557,7 @@ function aiBotTools(el, text, entryId) {
 async function aiSend() {
   const q = $('#aiQ').value.trim();
   if (!q || AI.busy) return;
+  if (state.study && STUDY_CMD.test(q) && await studyCommand(q)) { $('#aiQ').value = ''; return; }
   AI.busy = true; $('#aiSend').disabled = true;
   $('#aiQ').value = '';
   aiAppend('user', q);
@@ -4560,7 +4568,7 @@ async function aiSend() {
                  selection: AI.selection, use_kb: true, allow_web: $('#aiWeb').checked };
   AI.selection = '';                         // 反白只附一次；條目留著，追問時後端會自己判斷要不要重附
   let text = '', raf = 0;
-  const paint = () => { raf = 0; bot.innerHTML = md(text) || '<span class="ai-status">思考中…</span>';
+  const paint = () => { raf = 0; bot.innerHTML = aiTags(md(text)) || '<span class="ai-status">思考中…</span>';
                         const log = $('#aiLog'); log.scrollTop = log.scrollHeight; };
   try {
     const res = await fetch('/api/assistant/ask', { method: 'POST',
@@ -4609,7 +4617,7 @@ async function aiLoadThread(id) {
   (messages || []).forEach(m => {
     if (m.role === 'user') { aiAppend('user', m.content_md); lastQ = m.content_md; }
     else if (m.source_type === 'error') aiAppend('err', '⚠ ' + esc(m.content_md));
-    else { const el = aiAppend('bot', md(m.content_md)); el.dataset.q = lastQ;
+    else { const el = aiAppend('bot', aiTags(md(m.content_md))); el.dataset.q = lastQ;
            const meta = m.meta || {}; aiBotTools(el, m.content_md, meta.entry_id); }
   });
   aiRenderCtx();
@@ -5654,6 +5662,7 @@ function rvLogAnswer(it, ok) {
     const t = ts[id] || { d: 0, c: 0, t: 0 }; t.d++; if (ok) t.c++; t.t = now; t.k = k; ts[id] = t;
   });
   rvStore.set('tstats', ts);
+  studyLog(it, ok, tids[0]);
 }
 function rvPick(val) {
   const Z = RV.quiz, it = Z.list[Z.i];
@@ -5690,10 +5699,13 @@ function rvQuizEnd() {
     <p>作答 ${n} 題，答對 ${ok} 題。${bad.length && Z.mode !== 'wrong' ? `答錯的 ${bad.length} 題已收進錯題本。` : ''}</p>
     ${bad.length ? `<ul class="rv-badlist">${bad.map(it => `<li>${line(it)}</li>`).join('')}</ul>` : ''}
     <div class="rv-actions">
+      ${Z.mode === 'study' ? '<button class="primary" id="rvToStudy">看複習安排</button>' : ''}
       ${Z.mode === 'cloze' ? '<button class="primary" id="rvMore">出題</button>' : ''}
-      <button${Z.mode === 'cloze' ? '' : ' class="primary"'} id="rvAgain">回到練習</button></div>
+      <button${Z.mode === 'cloze' || Z.mode === 'study' ? '' : ' class="primary"'} id="rvAgain">回到練習</button></div>
   </div>`;
   $('#rvAgain').onclick = () => { RV.quiz = null; rvQuizHome(); };
+  const toSt = $('#rvToStudy');
+  if (toSt) toSt.onclick = async () => { RV.quiz = null; await Promise.all(Z.posts || []); studyGo(Z.topic, { at: 'st-sched' }); };
   const more = $('#rvMore');
   if (more) more.onclick = async () => {
     more.disabled = true; more.textContent = '出題中…';
@@ -5712,6 +5724,8 @@ function rvQuizEnd() {
     kb: '<path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 21.5A2.5 2.5 0 0 1 6.5 19H20v3H6.5"/>',
     exams: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',
     review: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>',
+    notes: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+    study: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 16v5M16.5 18.5h5"/>',
     figs: '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
     imgs: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/>',
     pubmed: '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>',
@@ -5959,3 +5973,236 @@ renderPageGrid = function () {
   #pageGrid .page-card.ov2 .pc-n b{font-size:17px}}`;
   document.head.appendChild(st);
 })();
+
+
+/* ================= 複習助理＋「更多」選單（2026-12-17） =================
+   複習助理只在本機管理員模式出現：後端 /study/* 沒有的地方（公開版、遠端版）整項藏起來。 */
+const STUDY_CMD = /^(請|麻煩|可以|幫我|幫忙|我想要?|我要|想要?|來|開始)*\s*(複習|温習|溫習)\s*\S/;
+const KIND = { quote: ['原文', '逐字出自你的知識庫，已比對過'], summary: ['AI 摘要', 'AI 用自己的話濃縮你的條目'],
+               inference: ['AI 推論', '知識庫沒有直接寫，是 AI 推論或補充的'] };
+const kindTag = k => `<span class="k-tag k-${k}" title="${KIND[k][1]}">${KIND[k][0]}</span>`;
+const lastTopic = () => { try { return JSON.parse(localStorage.getItem('lastTopic') || 'null'); } catch (e) { return null; } };
+
+function aiTags(html) {
+  return html.replace(/【原文】/g, kindTag('quote')).replace(/【AI ?摘要】/g, kindTag('summary'))
+    .replace(/【AI ?推論】/g, kindTag('inference')).replace(/【網路】/g, '<span class="k-tag k-web">網路</span>')
+    .replace(/【矛盾】/g, '<span class="k-tag k-conf">矛盾</span>');
+}
+
+async function studyProbe() {
+  let ok = false;
+  if (state.isAdmin) { try { state.studyDue = (await api('/study/due')).topics || []; ok = true; } catch (e) { /* 沒有這組端點 */ } }
+  state.study = ok;
+  document.body.classList.toggle('has-study', ok);
+}
+
+/* 開某個主題的某一頁（閱讀／筆記／AI 整理） */
+async function goTopic(pageId, topicId, view) {
+  state.scope = 'page';
+  if (pageId && (pageId !== state.pageId || !state.topics.some(t => t.id === topicId))) {
+    state.pageId = pageId; state.topicId = null;
+    try { localStorage.setItem('pageId', String(pageId)); } catch (e) { }
+    renderPageSelect(); await loadTopics();
+  }
+  const same = state.topicId === topicId && state.sections;
+  if (view === 'kb') collapseAsideOnPhone();
+  if (!same) state.topicId = topicId;
+  showView(view);
+  if (!same) await selectTopic(topicId);
+}
+/* 從總覽按「複習助理」：接回上次讀的主題；沒有的話進去自己打「幫我複習…」。回 true 表示已處理 */
+function studyResume() {
+  if (state.scope !== 'global' && state.topicId) return false;
+  const l = lastTopic();
+  if (!l || !l.topic || !state.pages.some(p => p.id === l.page)) return false;
+  goTopic(l.page, l.topic, 'study').catch(e => toast(e.message, true)); return true;
+}
+
+/* ---------- 更多選單 ---------- */
+function closeMore() { $('#moreMenu').classList.remove('open'); $('#moreBtn').setAttribute('aria-expanded', 'false'); }
+$('#moreBtn').onclick = ev => {
+  ev.stopPropagation();
+  $('#moreBtn').setAttribute('aria-expanded', String($('#moreMenu').classList.toggle('open')));
+};
+document.addEventListener('click', ev => { if (!ev.target.closest('#moreMenu')) closeMore(); });
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape') closeMore(); });
+/* ---------- 複習助理 ---------- */
+const ST = { plan: null, tid: null, auto: false, at: '', poll: 0, gen: false };
+/* 「幫我複習 AKI」。只有一個明確答案就直接開始，不確定就列出來讓人選 */
+async function studyCommand(q) {
+  let r; try { r = await api('/study/resolve?q=' + encodeURIComponent(q)); } catch (e) { toast(e.message, true); return false; }
+  const m = r.matches || [];
+  if (!m.length) { toast(`知識庫裡找不到「${r.term}」`, true); return false; }
+  if (m.length === 1 || (m[0].score >= 80 && m[0].score - m[1].score >= 5)) { studyGo(m[0].id, { page: m[0].page_id, auto: true }); return true; }
+  ST.pick = { term: r.term, list: m };
+  state.topicId = null; showView('study');
+  return true;
+}
+async function studyGo(tid, o) {
+  o = o || {}; ST.auto = !!o.auto; ST.at = o.at || ''; ST.pick = null;
+  let pg = o.page; if (!pg) { await rvTopics(); pg = (rvTopic(tid) || {}).page_id; }
+  const same = state.topicId === tid && state.sections && $('#view-study').classList.contains('active');
+  if (same) studyRender(); else goTopic(pg, tid, 'study').catch(e => toast(e.message, true));
+}
+const stAsk = () => `<form id="stForm" class="st-ask"><input id="stQ" type="search" autocomplete="off" aria-label="要複習什麼" placeholder="幫我複習…（例：AKI、心衰竭、SLE）"><button class="primary">開始</button></form>`;
+function stBindAsk() {
+  const f = $('#stForm'); if (!f) return;
+  f.onsubmit = ev => { ev.preventDefault(); const q = $('#stQ').value.trim(); if (q) studyCommand(q); };
+}
+async function studyRender() {
+  const box = $('#studyBox'), tid = state.topicId;
+  clearTimeout(ST.poll);
+  if (!state.study) { box.innerHTML = '<div class="empty-note">AI 整理要在 Mac 的本機網站、以管理員身分使用。</div>'; return; }
+  if (!tid) {
+    const due = state.studyDue || [];
+    box.innerHTML = `<h1>複習助理</h1>${stAsk()}
+      ${ST.pick ? `<p>「${esc(ST.pick.term)}」可能是：</p><div class="st-picks">${ST.pick.list.map(t => `<button data-p="${t.id}" data-pg="${t.page_id}">${esc(t.name)}<small>${esc(t.page_name || '')} · ${t.entries} 則</small></button>`).join('')}</div>` : ''}
+      ${due.length ? `<h2>複習中的主題</h2><div class="st-picks">${due.map(t => `<button data-p="${t.id}" data-pg="${t.page_id}">${esc(t.name)}<small>${t.due ? `今天到期 ${t.due} 題` : '下次 ' + stDate(t.next_at)}</small></button>`).join('')}</div>` : ''}`;
+    stBindAsk();
+    $$('[data-p]', box).forEach(b => b.onclick = () => studyGo(+b.dataset.p, { page: +b.dataset.pg, auto: !!ST.pick }));
+    return;
+  }
+  if (ST.tid !== tid) { box.innerHTML = '<div class="empty-note">讀取資料中…</div>'; ST.plan = null; }
+  ST.tid = tid;
+  let p; try { p = await api('/study/plan?topic_id=' + tid); } catch (e) { box.innerHTML = `<div class="empty-note">${esc(e.message)}</div>`; return; }
+  if (state.topicId !== tid) return;
+  ST.plan = p;
+  await Promise.all([rvTopics(), rvQuestions()]).catch(() => {});
+  if (state.topicId !== tid) return;
+  const exams = rvExamPool('t:' + tid).length, S = p.schedule;
+  box.innerHTML = `<div class="st-head"><h1>複習：${esc(p.topic.name)}</h1>${stAsk()}</div>
+    <ul class="st-sum">
+      <li><b>${p.entries}</b> 則內文</li><li><b>${p.highlight_n}</b> 處畫記</li>
+      <li><b>${p.notes.length}</b> 則筆記</li><li><b>${exams}</b> 題考古</li><li><b>${S.due.length}</b> 題今天到期</li></ul>
+    <section id="st-brief"></section>
+    <section id="st-marks">${stMarks(p)}</section>
+    <section id="st-quiz">${stQuiz(p, exams)}</section>
+    <section id="st-sched">${stSched(p)}</section>`;
+  stBindAsk(); stBrief(p.brief); stLinks(box);
+  $('#stStart').onclick = () => studyPractice();
+  if (ST.auto) {
+    ST.auto = false;
+    if (!p.brief.running && (!p.brief.brief || p.brief.stale)) stRunBrief();
+  }
+  if (ST.at) { const el = $('#' + ST.at); ST.at = ''; if (el) setTimeout(() => el.scrollIntoView({ block: 'start' }), 120); }
+}
+const stDate = t => { const d = new Date(t * 1000); return `${d.getMonth() + 1}/${d.getDate()}`; };
+/* 點出處跳去讀，左下會出現「回到複習助理」 */
+function stLinks(root) {
+  $$('[data-jump]', root).forEach(a => a.onclick = ev => {
+    ev.preventDefault();
+    const y = window.scrollY, tid = state.topicId, pg = state.pageId;
+    jumpToEntry(+a.dataset.jump, +a.dataset.jumptopic, { mark: '' });
+    rvShowBack('複習助理', async () => { await goTopic(pg, tid, 'study'); setTimeout(() => window.scrollTo(0, y), 350); }, 'study');
+  });
+  $$('[data-stnote]', root).forEach(a => a.onclick = ev => { ev.preventDefault(); openNotePeekById(+a.dataset.stnote); });
+}
+const stSrc = s => s.type === 'note'
+  ? `<a href="#" class="st-src" data-stnote="${s.id}">我的筆記：${esc(s.title)}</a>`
+  : `<a href="#" class="st-src" data-jump="${s.id}" data-jumptopic="${s.topic_id}" title="${esc(s.source || '')}${s.page ? ' p.' + s.page : ''}">${s.topic_id !== state.topicId ? esc(s.topic) + '：' : ''}${esc(stripOrdinal(s.title))}</a>`;
+function stBrief(b) {
+  const box = $('#st-brief'); if (!box) return;
+  const d = b.brief;
+  const bar = b.running
+    ? `<div class="st-run"><span class="st-spin"></span>AI 正在讀 ${ST.plan.entries} 則內文並整理，大約 1–3 分鐘。已經 <b>${b.elapsed || 0}</b> 秒，可以先看下面的畫記。</div>`
+    : b.error ? `<div class="st-err">整理失敗：${esc(b.error)}</div>` : '';
+  if (!d) {
+    box.innerHTML = `<h2>AI 整理</h2>${bar}${b.running ? '' : `<p class="muted">把診斷標準、鑑別診斷、處置整理成一頁，每句都標出處。會用到你的 Claude 訂閱額度。</p><button class="primary" id="stGo">開始整理</button>`}`;
+  } else {
+    const st = d.stat || {};
+    const item = i => `<li>${kindTag(i.kind)}<div class="st-t"><span>${md(i.text).replace(/^\s*<p>|<\/p>\s*$/g, '')}</span>
+      ${i.warn ? `<span class="st-warn">數字 ${esc(i.warn.join('、'))} 在出處裡找不到，請核對</span>` : ''}
+      <span class="st-srcs">${i.src.length ? i.src.map(stSrc).join('') : '<em>沒有出處</em>'}</span></div></li>`;
+    const sec = (k, name) => (d[k] || []).length ? `<h3>${name}</h3><ul class="st-list">${d[k].map(item).join('')}</ul>` : '';
+    box.innerHTML = `<h2>AI 整理 <button id="stGo" class="small"${b.running ? ' disabled' : ''}>重新整理</button></h2>${bar}
+      ${b.stale ? '<div class="st-err">整理之後內文或筆記改過了，建議重新整理。</div>' : ''}
+      <p class="muted small">${fmtTime(b.created_at)} · 讀了 ${d.read.entries}${d.read.entries < d.read.total ? ` / ${d.read.total}` : ''} 則內文、${d.read.notes} 則筆記，另外比對其他主題 ${d.read.others} 則。
+        ${kindTag('quote')} 逐字比對過；${kindTag('summary')} 是 AI 濃縮的；${kindTag('inference')} 知識庫沒有直接寫。</p>
+      ${sec('diagnosis', '診斷標準')}${sec('differential', '鑑別診斷')}${sec('treatment', '處置要點')}
+      <h3>不同來源的矛盾</h3>
+      ${d.conflicts.length ? d.conflicts.map(c => `<div class="st-conf"><b>${esc(c.issue)}</b><div class="st-ab">${['a', 'b'].map(k => `<blockquote>「${esc(c[k].quote)}」${stSrc(c[k].src)}</blockquote>`).join('')}</div>
+        ${c.note ? `<div class="small">${kindTag('inference')} ${esc(c.note)}</div>` : ''}</div>`).join('')
+        : '<p class="muted">這次讀的資料裡沒有找到互相矛盾的說法。</p>'}`;
+    stLinks(box);
+  }
+  const go = $('#stGo'); if (go) go.onclick = stRunBrief;
+  if (b.running) {
+    const tid = state.topicId;
+    ST.poll = setTimeout(async () => {
+      if (!$('#view-study').classList.contains('active') || state.topicId !== tid) return;
+      try { stBrief(await api('/study/brief?topic_id=' + tid)); } catch (e) { toast(e.message, true); }
+    }, 3000);
+  }
+}
+async function stRunBrief() {
+  clearTimeout(ST.poll);
+  try { stBrief(await api('/study/brief', { method: 'POST', body: { topic_id: state.topicId } })); } catch (e) { toast(e.message, true); }
+}
+function stMarks(p) {
+  if (!p.highlights.length && !p.notes.length) return '<h2>你標過的重點</h2><p class="muted">這個主題還沒有畫記。閱讀時選取文字就能畫。</p>';
+  const row = (g, its) => `<li><a href="#" data-jump="${g.entry_id}" data-jumptopic="${p.topic.id}">${esc(stripOrdinal(g.section) || '（未命名）')}</a>
+    <span>${its.map(i => `<mark class="st-m ${esc(i.color)}">${esc(i.text)}</mark>`).join(' ')}</span></li>`;
+  const pink = p.highlights.map(g => [g, g.items.filter(i => i.color === 'pink')]).filter(x => x[1].length);
+  const cats = p.cats.map(c => [c, p.highlights.filter(g => g.category === c.slug).map(g => [g, g.items.filter(i => i.color !== 'pink')]).filter(x => x[1].length)]).filter(x => x[1].length);
+  return `<h2>你標過的重點</h2>
+    ${pink.length ? `<h3>標了「需查證」</h3><ul class="st-marks">${pink.map(x => row(...x)).join('')}</ul>` : ''}
+    ${cats.map(([c, l]) => `<details${c.slug === 'diagnosis' || c.slug === 'differential' ? ' open' : ''}><summary>${esc(catName(c.slug))}<small>${l.reduce((n, x) => n + x[1].length, 0)} 處</small></summary><ul class="st-marks">${l.map(x => row(...x)).join('')}</ul></details>`).join('')}
+    ${p.notes.length ? `<details open><summary>我的筆記<small>${p.notes.length} 則</small></summary><ul class="st-marks">${p.notes.map(n => `<li><a href="#" data-stnote="${n.id}">${esc(n.title || '（無標題）')}</a><span class="muted">${esc(String(n.body_md).replace(/!\[[^\]]*\]\([^)]*\)/g, '［圖］').replace(/^\s*(#+|>)\s*/gm, '').replace(/\*\*|__/g, '').slice(0, 90))}</span></li>`).join('')}</ul></details>` : ''}`;
+}
+function stQuiz(p, exams) {
+  return `<h2>練習題</h2><p>一組 10 題：今天到期的先考，再來是沒做過的考古題，最後用 AI 依內文出的題補滿。${p.weak.length ? '新題會優先從還不熟的內文出。' : ''}</p>
+    ${p.weak.length ? `<details><summary>還不熟的內文<small>${p.weak.length} 則</small></summary><ul class="st-marks">${p.weak.map(w => `<li><a href="#" data-jump="${w.id}" data-jumptopic="${p.topic.id}">${esc(stripOrdinal(w.section) || '（未命名）')}</a><span class="muted">${esc(w.why.join('、'))}</span></li>`).join('')}</ul></details>` : ''}
+    <button class="primary" id="stStart">開始練習</button>`;
+}
+function stSched(p) {
+  const S = p.schedule;
+  return `<h2>複習安排</h2>${S.tracked ? `<p>追蹤中 <b>${S.tracked}</b> 題，累計答對 ${S.right}、答錯 ${S.wrong}。</p>
+    <ul class="st-days">${S.due.length ? `<li class="now"><b>今天</b>${S.due.length} 題</li>` : ''}${S.upcoming.map(d => `<li><b>${+d.date.slice(5, 7)}/${+d.date.slice(8)}</b>${d.n} 題</li>`).join('')}</ul>` : '<p class="muted">做完第一組題目就會排出來。</p>'}
+    <p class="muted small">答錯隔天再考；答對 3 天後再考，連續答對就拉長到 7、14、30、60 天。</p>`;
+}
+/* 組題：到期 → 沒做過的考古 → 題庫新題（不夠就請 AI 出） */
+async function studyPractice() {
+  const tid = state.topicId, btn = $('#stStart'), N = 10;
+  btn.disabled = true; btn.textContent = '組題中…';
+  try {
+    const p = await api('/study/plan?topic_id=' + tid), S = p.schedule, done = new Set(S.done), due = new Set(S.due);
+    await Promise.all([rvTopics(), rvQuestions()]);
+    let bank = await rvBank(tid).catch(() => []);
+    const asExam = q => ({ type: 'exam', q }), asBank = b => ({ type: 'cloze', c: rvBankToQ(b) });
+    const seen = new Set(), list = [];
+    const add = (key, it) => { if (!seen.has(key) && list.length < N) { seen.add(key); list.push(it); } };
+    RV.qs.filter(q => due.has('q' + q.id)).forEach(q => add('q' + q.id, Object.assign(asExam(q), { tag: 'review' })));
+    bank.filter(b => due.has('B' + b.id)).forEach(b => add('B' + b.id, Object.assign(asBank(b), { tag: 'review' })));
+    const pool = rvShuffle(rvExamPool('t:' + tid).filter(q => !done.has('q' + q.id) && (q.options || []).length && q.answer && !rvIsFollow(q)));
+    pool.slice(0, 5).forEach(q => add('q' + q.id, asExam(q)));
+    let fresh = bank.filter(b => !done.has('B' + b.id));
+    if (fresh.length < N - list.length) {
+      btn.textContent = 'AI 出題中，約一分鐘…';
+      try {
+        bank = (await api('/study/generate', { method: 'POST', body: { topic_id: tid } })).items || bank;
+        rvBankCache.set(tid, Promise.resolve(bank)); rvBankCountsP = null;
+        fresh = bank.filter(b => !done.has('B' + b.id));
+      } catch (e) { toast('出新題失敗，先用現有的題目：' + e.message, true); }
+    }
+    rvShuffle(fresh.slice()).forEach(b => add('B' + b.id, asBank(b)));
+    pool.forEach(q => add('q' + q.id, asExam(q)));
+    if (state.topicId !== tid || !$('#view-study').classList.contains('active')) {          // 等題目時離開了：不硬拉回來
+      toast(`「${p.topic.name}」的練習題準備好了，回到複習助理按「開始練習」`); return;
+    }
+    if (!list.length) { toast('這個主題目前沒有題目可以出', true); return; }
+    RV.quiz = { mode: 'study', topic: tid, list, i: 0, picked: null, results: [], done: false, posts: [] };
+    showView('review'); window.scrollTo(0, 0);
+  } catch (e) { toast(e.message, true); }
+  finally { btn.disabled = false; btn.textContent = '開始練習'; }
+}
+/* 全站每次作答都記進排程（考古練習、內文抽考、複習助理共用） */
+function studyLog(it, ok, tid) {
+  if (!state.study) return;
+  const key = rvItemKey(it); if (!key) return;
+  const Z = RV.quiz || {};
+  const entry_ids = it.type === 'exam' ? (it.q.entries || []).map(e => e.entry_id) : [it.c.entry_id];
+  const post = api('/study/answer', { method: 'POST', body: { key, ok, entry_ids, topic_id: (Z.mode === 'study' && Z.topic) || tid || null } })
+    .catch(e => toast('作答沒有記進複習安排：' + e.message, true));
+  (Z.posts = Z.posts || []).push(post);
+}
+function rvItemKey(it) { return it.type === 'exam' ? 'q' + it.q.id : /^B\d+$/.test(String(it.c.id)) ? it.c.id : ''; }
