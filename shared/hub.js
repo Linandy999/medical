@@ -19,7 +19,7 @@
   if (!own) document.body.appendChild(btn);
   const box = document.createElement('div'); box.id = 'hub'; box.hidden = true;
   box.innerHTML = `<div class="hp" role="dialog" aria-label="跨站搜尋">
-    <nav class="hs">${SITES.map(s => `<a href="${s[2]}" class="${s[0] === here ? 'on' : ''}" data-s="${s[0]}">${s[1]}</a>`).join('')}</nav>
+    <nav class="hs">${SITES.map(s => `<a href="${s[2]}" class="${s[0] === here ? 'on' : ''}" data-s="${s[0]}"${PUB && s[0] !== here ? ' target="_blank" rel="noopener"' : ''}>${s[1]}</a>`).join('')}</nav>
     <input id="hubQ" type="search" placeholder="搜尋主題、公式、EKG、藥名、病例（例：hyponatremia、CrCl、Brugada、Tazocin）" autocomplete="off">
     <div id="hubR"><p class="hh">輸入關鍵字，同時搜所有網站。↑↓ 選擇，Enter 開啟，Esc 關閉。</p></div></div>`;
   document.body.appendChild(box);
@@ -57,7 +57,7 @@
     else if (e.key === 'Enter') { const a = R.querySelector('a.sel'); if (a) { e.preventDefault(); go(a.href); } }
   });
   R.addEventListener('click', e => { if (e.target.closest('.hm')) return search(true); const a = e.target.closest('a'); if (a && !e.metaKey && !e.ctrlKey) { e.preventDefault(); go(a.href); } });
-  function go(u) { close(); const n = new URL(u); if (n.pathname.replace(/index\.html$/, '') === location.pathname.replace(/index\.html$/, '') && n.hash) { location.hash = n.hash; } else if (PUB) window.open(u, '_blank', 'noopener'); else location.href = u; }
+  function go(u) { close(); const n = new URL(u); if (PUB && n.hash.startsWith('#/p/')) location.hash = n.hash; else if (n.pathname.replace(/index\.html$/, '') === location.pathname.replace(/index\.html$/, '') && n.hash) { location.hash = n.hash; } else if (PUB) window.open(u, '_blank', 'noopener'); else location.href = u; }
   function open() { box.hidden = false; document.documentElement.classList.add('hub-open'); load(); setTimeout(() => { q.focus(); q.select(); }, 0); }
   function close() { box.hidden = true; document.documentElement.classList.remove('hub-open'); }
   // 往下捲時先收起按鈕，不擋內文；往上捲或停在頂端就出現。有側欄的頁面按鈕在側欄底部的留白，不用收
@@ -68,7 +68,7 @@
   // 從其他站帶 #/s/關鍵字 進來：打開搜尋並直接搜內文
   const ask = () => { const m = here === 'kb' && location.hash.match(/^#\/s\/(.+)$/); if (!m) return; try { q.value = decodeURIComponent(m[1]); } catch (e) { return; } open(); load().then(() => search()); };
   ask(); addEventListener('kb-ready', () => { if (!box.hidden && q.value.trim()) load().then(() => search()); });
-  box.addEventListener('click', e => { if (e.target === box) close(); });
+  box.addEventListener('click', e => { if (e.target === box) close(); if (PUB && e.target.closest('.hs a.on')) { e.preventDefault(); close(); } });
   addEventListener('keydown', e => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); box.hidden ? open() : close(); }
     else if (e.key === 'Escape' && !box.hidden) close();
