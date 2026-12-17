@@ -1849,7 +1849,7 @@ body.guest #noteNew{display:none}
         <label class="empty-toggle" title="關掉就只看有內容的分類；打開可看到完整的 11 項架構">
           <input type="checkbox" id="showEmptyCats"><span>顯示空白分類</span>
         </label>
-        <label class="empty-toggle" title="只留考過（已連結考古題）的條目；這個主題都沒考過時，改列有畫記的"><input type="checkbox" id="keyOnly"><span>只看重點</span></label>
+        <label class="empty-toggle" title="只留考過（已連結考古題）的條目"><input type="checkbox" id="keyOnly"><span>只看重點</span></label>
         <span class="small muted" id="emptyCatHint"></span>
       </div>
       <div class="sub-chips" id="kbSubChips" hidden></div>
@@ -2317,7 +2317,7 @@ body.guest #noteNew{display:none}
 <script>
 (function () {
   var pre = document.createElement('link');
-  pre.rel = 'preload'; pre.as = 'script'; pre.href = 'app-29db2fbcc8d3.js';
+  pre.rel = 'preload'; pre.as = 'script'; pre.href = 'app-4d7dbd75d374.js';
   document.head.appendChild(pre);
   var box = document.createElement('div');
   box.id = 'bootBox';
@@ -2340,13 +2340,13 @@ body.guest #noteNew{display:none}
     window.__MEDKB__ = bundle.data;
     window.__SRC__ = bundle.src;
     var s = document.createElement('script');
-    s.src = 'app-29db2fbcc8d3.js';
+    s.src = 'app-4d7dbd75d374.js';
     s.onload = function () {
       box.remove();
       // 註冊放最後：重複造訪就不必再等 2.6 MB，順便能離線看
       if (navigator.serviceWorker) navigator.serviceWorker.register('sw.js').catch(function () {});
     };
-    s.onerror = function () { fail('程式載入失敗', 'app-29db2fbcc8d3.js 取不到'); };
+    s.onerror = function () { fail('程式載入失敗', 'app-4d7dbd75d374.js 取不到'); };
     document.body.appendChild(s);
   }
   fetch('data-b2e6f7aa884a.json').then(function (r) {
