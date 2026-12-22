@@ -174,13 +174,19 @@ html.skin-new .abx-c{color:var(--accent);background:var(--accent-soft)}
 html.skin-new .tiers div.on{background:var(--accent-soft)}
 @media (max-width:820px){
   html.skin-new .wrap{padding:18px 16px 60px}
-  html.skin-new .dgrid{grid-template-columns:1fr;gap:0}
+  html.skin-new .dgrid{grid-template-columns:minmax(0,1fr);gap:0}
   html.skin-new .dgrid > .result{position:static}
   html.skin-new .list{grid-template-columns:minmax(0,1fr);gap:8px}
   html.skin-new .chips{flex-wrap:nowrap;overflow-x:auto}
   html.skin-new header.top span{display:none}
   html.skin-new header.top a.kb{margin-left:auto}
 }
+.kbnext{margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}
+.kbnext h3{margin:0 0 4px;font-size:13px;color:var(--muted);font-weight:500}
+.kbnext a{display:flex;align-items:center;min-height:40px;padding:4px 0;color:var(--accent);text-decoration:none;font-size:15px;line-height:1.4}
+.kbnext a::after{content:'›';margin-left:auto;padding-left:10px}
+.kbnext a:hover{text-decoration:underline}
+.card>.kbnext:only-child{margin:0;padding:0;border:0}
 </style>
 </head>
 <body>
@@ -1461,6 +1467,15 @@ renderLists = function () {
         <button class="star ${favs.includes(i.id) ? 'on' : ''}" data-fav2="${i.id}" aria-label="加入常用">${favs.includes(i.id) ? '★' : '☆'}</button></a>`).join('')}</div>`);
   box.querySelectorAll('[data-fav2]').forEach(b => b.onclick = e => { e.preventDefault(); e.stopPropagation(); toggleFav(b.dataset.fav2); renderLists(); });
 };
+
+/* ===== 算完接著看：對應的知識庫條目（由 tools/medcalc/kb_links.py 產生） ===== */
+/*KBLINKS*/const KBL = {"bmi":[[10,126,6799,"BMI 與腰圍的分級"],[10,126,6803,"肥胖的治療目標與選擇"],[6,268,14297,"BMI 判斷營養不良嚴重度"]],"ibw":[[7,89,4778,"保護性通氣的目標"],[6,50,1874,"肝硬化的營養需求"]],"egfr":[[5,254,13627,"CKD 分期"],[5,33,1079,"白蛋白尿與風險預測"],[5,33,1099,"CKD 的藥物劑量調整"]],"crcl":[[11,160,8886,"DOACs 的劑量"],[5,33,1099,"CKD 的藥物劑量調整"],[5,41,1329,"GFR 的估算公式"]],"fena":[[5,41,1337,"腎前性與急性腎小管壞死的區分"],[5,254,13605,"AKI 腎前、腎性、腎後的鑑別"],[5,32,1050,"腎前性 AKI 的治療"]],"feurea":[[5,41,1337,"腎前性與急性腎小管壞死的區分"],[5,254,13605,"AKI 腎前、腎性、腎後的鑑別"],[5,32,1050,"腎前性 AKI 的治療"]],"corr-na":[[5,42,1384,"低血鈉的診斷流程"],[10,128,6911,"HHS 的檢驗異常"],[10,128,6907,"DKA 的治療原則"]],"corr-ca":[[5,42,1388,"高血鈣的診斷"],[5,42,1402,"高血鈣的治療"],[5,42,1389,"低血鈣的診斷"]],"osm":[[5,42,1392,"滲透間隙的判讀"],[5,42,1377,"毒物造成的高 AG 酸中毒"],[5,42,1384,"低血鈉的診斷流程"]],"fwd":[[5,42,1399,"高血鈉的治療"],[5,42,1365,"高血鈉的病因"],[5,42,1355,"高血鈉的臨床表現"]],"adrogue":[[5,42,1398,"低血鈉的治療與矯正速度"],[5,42,1351,"ODS 的危險因子"],[5,42,1399,"高血鈉的治療"]],"maint-fluid":[[5,42,1411,"電解質與酸鹼異常的預防"],[5,42,1397,"血容積不足的治療"]],"anion-gap":[[5,42,1391,"AG 的校正與判讀"],[5,42,1374,"高 AG 代謝性酸中毒的病因"],[5,42,1379,"非 AG 代謝性酸中毒的病因"]],"winters":[[5,42,1393,"代償反應與混合性失衡"],[5,42,1390,"酸鹼失衡的診斷步驟"],[5,42,1404,"代謝性酸中毒的治療"]],"aa-gradient":[[7,79,4070,"低血氧的三種機轉"],[7,89,4735,"ARDS 的柏林診斷標準"],[7,79,4131,"低血氧的治療思路"]],"map":[[7,89,4761,"休克的復甦原則"],[1,31,980,"升壓藥與強心藥"],[16,256,13684,"腦灌流壓與自動調節"]],"qtc":[[1,22,355,"後天性長 QT 與 TdP"],[1,22,414,"長 QT 要避免的藥物"],[1,22,356,"先天性長 QT 症候群"]],"ldl":[[1,25,577,"血脂篩檢與 Friedewald 公式"],[1,25,592,"Statins"],[1,25,549,"高膽固醇血症的定義"]],"cha2ds2-vasc":[[1,21,324,"CHA₂DS₂-VASc 與 HAS-BLED"],[1,21,337,"中風預防的整體策略"],[1,21,326,"抗凝藥物的劑量"]],"heart":[[18,284,14663,"HEART 與 EDACS 分數"],[1,14,73,"NSTE-ACS 的危險分層"],[1,14,60,"troponin 上升的其他病因"]],"has-bled":[[1,21,324,"CHA₂DS₂-VASc 與 HAS-BLED"],[1,21,337,"中風預防的整體策略"],[1,21,326,"抗凝藥物的劑量"]],"meld-na":[[6,52,1965,"肝臟移植的分配標準"],[6,57,2394,"MELD 與 PELD"],[6,52,1966,"MELD 例外"]],"child-pugh":[[6,57,2393,"Child-Pugh 分類表"],[6,69,3328,"HCC 的 BCLC 分期"],[6,69,3351,"HCC 的手術切除"]],"fib-4":[[6,51,1906,"非侵入性纖維化評分"],[6,51,1907,"影像分期工具"],[6,57,2376,"肝纖維化的非侵入性評估"]],"gbs":[[6,67,3130,"上消化道出血的評估與處置"],[6,67,3123,"再出血與不良結果的風險"],[6,67,3117,"上消化道出血的來源"]],"bisap":[[6,54,2158,"急性胰臟炎的處置與分流"],[6,54,2124,"重度胰臟炎的危險因子與指標"],[6,54,2146,"影像檢查的時機"]],"qsofa":[[7,89,4729,"SOFA 與 qSOFA 的角色"],[1,31,924,"SOFA、qSOFA 與 NEWS"],[1,31,986,"敗血症的輸液與升壓藥"]],"curb-65":[[7,77,3942,"CAP 的收治地點"],[7,77,3943,"收治加護病房的判定"],[8,295,15162,"肺炎的經驗性抗生素"]],"psi":[[7,77,3942,"CAP 的收治地點"],[7,77,3943,"收治加護病房的判定"],[8,295,15162,"肺炎的經驗性抗生素"]],"wells-pe":[[1,24,513,"Wells 規則怎麼用"],[1,24,521,"PE 的整合診斷流程"],[1,24,518,"胸部 CT 診斷 PE"]],"wells-dvt":[[1,24,513,"Wells 規則怎麼用"],[1,24,521,"DVT／PE 的整合診斷流程"],[1,24,510,"DVT 的症狀與理學檢查"]],"gcs":[[16,242,13183,"TBI 嚴重度與 GCS"],[18,290,14868,"昏迷的鑑別診斷"],[18,290,14861,"昏迷病人的病史與檢查"]],"fluid":[[5,42,1397,"血容積不足的治療"],[1,31,986,"敗血症的輸液選擇"],[5,42,1411,"電解質與酸鹼異常的預防"]],"k-replace":[[5,42,1400,"低血鉀的治療"],[5,42,1386,"低血鉀的診斷流程"],[5,42,1356,"低血鉀的臨床表現"]],"na-replace":[[5,42,1398,"低血鈉的治療與矯正速度"],[5,42,1384,"低血鈉的診斷流程"],[5,42,1351,"ODS 的危險因子"]],"ca-replace":[[5,42,1403,"低血鈣的治療"],[5,42,1389,"低血鈣的診斷"],[5,42,1373,"低血鈣的病因"]],"p-replace":[[6,268,14318,"再餵食症候群"],[10,128,6909,"DKA 的鉀與磷酸補充"]],"albumin":[[6,50,1850,"腹水的治療"],[6,67,3142,"SBP 的治療"],[6,50,1853,"肝腎症候群"]],"prbc":[[11,155,8719,"紅血球輸注的適應症"],[7,89,4770,"ICU 的輸血閾值"],[11,155,8724,"輸血反應的警示徵象"]],"plt":[[11,155,8720,"血小板輸注的適應症"],[11,155,8738,"血小板輸注無效"],[11,155,8724,"輸血反應的警示徵象"]],"nihss":[[16,229,12806,"急性缺血性中風的處置流程"],[16,229,12808,"靜脈血栓溶解"],[16,229,12809,"機械取栓"]],"sofa":[[7,89,4750,"SOFA 評分表"],[7,89,4729,"SOFA 與 qSOFA 的角色"],[1,31,923,"Sepsis-3 的定義"]],"sofa2":[[7,89,4750,"SOFA 評分表（原版）"],[7,89,4729,"SOFA 與 qSOFA 的角色"],[1,31,923,"Sepsis-3 的定義"]],"apache2":[[7,89,4751,"APACHE II 評分系統"],[7,89,4728,"嚴重度評分的用途與限制"]],"infusion":[[1,31,980,"升壓藥與強心藥"],[1,31,986,"敗血症的輸液與升壓藥"],[7,89,4761,"休克的復甦原則"]],"abx":[[8,295,15161,"敗血性休克、腦膜炎的經驗性抗生素"],[8,295,15162,"肺炎的經驗性抗生素"],[8,295,15163,"腹內與軟組織感染的經驗性抗生素"]]};/*END*/
+const KBH = location.pathname.includes('/static/') ? '/' : '../';
+const kbNext = id => (KBL[id] || []).length ? `<div class="kbnext"><h3>接著看</h3>${KBL[id].map(([p, t, e, n]) => `<a href="${KBH}#/p/${p}/t/${t}/e/${e}">${n}</a>`).join('')}</div>` : '';
+const _update1 = update;
+update = function (c) { _update1(c); const box = document.getElementById('res'); if (box) box.insertAdjacentHTML('beforeend', kbNext(c.id)); };
+const _renderAbx0 = renderAbx;
+renderAbx = function () { _renderAbx0(); document.getElementById('abxlist').insertAdjacentHTML('afterend', `<div class="card">${kbNext('abx')}</div>`); };
 
 // ---------- router ----------
 function route() {

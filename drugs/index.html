@@ -141,6 +141,18 @@ table.dose tr[data-href]:hover td{background:var(--row)}
   .panel{padding:16px 16px 20px}
   .dv,.dd{white-space:normal}
 }
+/* 手機：搜尋框放在標題下方，往下捲時留在頂端；結果直接列在下面 */
+.msearch{display:none}
+@media (max-width:860px){
+  .msearch{display:block;position:sticky;top:0;z-index:20;margin:0 -14px 10px;padding:8px 14px;background:var(--bg)}
+  .msearch input{width:100%;font:inherit;font-size:16px;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);-webkit-appearance:none;appearance:none}
+  .msearch input:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+  .mres{position:absolute;left:14px;right:14px;top:calc(100% - 4px);max-height:min(62vh,520px);overflow:auto;-webkit-overflow-scrolling:touch;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 10px 12px;box-shadow:0 10px 28px rgba(0,0,0,.18)}
+  .mres[hidden]{display:none}
+  .mres button.chip{display:inline-flex;align-items:center;min-height:40px}
+  .mres button:not(.chip){display:flex;align-items:center;justify-content:flex-start;gap:8px;width:100%;min-height:42px;text-align:left}
+  .mres button .cn{flex:1;text-align:left}
+}
 /* 標題一行：側欄與首頁卡片都不換行，括號說明用小字；放不下時以「…」收尾（滑過看全名） */
 .list .gblk button{white-space:nowrap}
 .list .gblk button .cn{overflow:hidden;text-overflow:ellipsis;min-width:0}
@@ -177,6 +189,7 @@ aside{padding-bottom:62px}
   <main>
     <header class="top"><h1>藥物索引</h1><span>Drug Index</span>
       <a class="kb" id="kbLink" href="../">‹ 知識庫</a></header>
+    <div class="msearch"><input id="mq" type="search" placeholder="搜尋藥名、商品名或類別" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="搜尋藥名、商品名或類別"><div class="mres list" id="mres" hidden></div></div>
     <div class="panel" id="view"><div class="muted">載入中…</div></div>
   </main>
 </div>
@@ -456,6 +469,32 @@ showDrug = async function (name) {
   if (db) { const c = crcl(); if (c) db.querySelector('summary').insertAdjacentHTML('beforeend', `<span class="crs">病人 CrCl ≈ ${c.val}</span>`); db.querySelector('summary').insertAdjacentHTML('afterend', crHtml()); }
   RECENT = [name, ...RECENT.filter(x => x !== name)].slice(0, 10); lss('drugs.recent', RECENT);
 };
+// 手機搜尋框：借用側欄的搜尋（商品名、錯字、類別都一樣），結果搬到搜尋框下面
+(function () {
+  const mi = $('#mq'), box = $('#mres'), q = $('#q'); let t = 0;
+  const close = () => { box.hidden = true; };
+  const reset = () => { clearTimeout(t); mi.value = ''; close(); if (q.value) { q.value = ''; if (D) renderList(); } };
+  const run = () => {
+    if (!D) return;
+    q.value = mi.value; renderList();
+    if (!mi.value.trim()) return close();
+    box.innerHTML = $('#list').innerHTML; box.hidden = false; box.scrollTop = 0;
+  };
+  mi.addEventListener('input', () => { clearTimeout(t); t = setTimeout(run, 150); });
+  mi.addEventListener('focus', () => { if (mi.value.trim()) run(); });
+  mi.addEventListener('keydown', e => {
+    if (e.key === 'Escape') return reset();
+    if (e.key !== 'Enter' || e.isComposing) return;
+    e.preventDefault(); clearTimeout(t); run();
+    const b = box.querySelector('[data-drug]') || box.querySelector('[data-cls]'); if (b) b.click();
+  });
+  box.addEventListener('click', e => {
+    const b = e.target.closest('[data-drug],[data-cls]'); if (!b) return;
+    const k = b.dataset.drug ? 'd' : 'c', v = b.dataset.drug || b.dataset.cls;
+    mi.blur(); reset(); go(k, v);
+  });
+  document.addEventListener('click', e => { if (!e.target.closest('.msearch')) close(); });
+})();
 const _home0 = home;
 home = function () {
   _home0();
@@ -765,7 +804,7 @@ topBtn.onclick = () => scrollTo({ top: 0, behavior: 'smooth' });
 .dosebox summary{cursor:pointer;font-weight:700;color:var(--accent);padding:4px 0}.dosebox summary small{font-weight:400;color:var(--muted);font-size:13px}
 .dosebox table.dose{margin:6px 0 8px}
 .grp{scroll-margin-top:70px}
-@media (max-width:860px){.fbar{top:0}.mj small{display:none}}
+@media (max-width:860px){.fbar{top:59px}.mj small{display:none}}
 </style>
 <!-- unify-2026-12 --><style>
 /* ===== 外觀統一（2026-12）：只在新版生效，切回舊版整段失效 ===== */
