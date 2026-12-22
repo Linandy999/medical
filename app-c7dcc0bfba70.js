@@ -2163,10 +2163,15 @@ function renderExplanation(q) {
     ${explInner(q.id, txt)}</div>`;
 }
 
-function explInner(qid, txt) {
-  return `<div class="q-expl-label">解析${state.isAdmin
-      ? `<button class="expl-edit" data-expl-edit="${qid}">${txt ? '編輯' : '寫解析'}</button>` : ''}</div>
-    <div class="q-expl">${txt ? md(txt) : '<span class="muted">尚未填寫</span>'}</div>`;
+// 詳解預設收起（先自己想），點「顯示詳解」才展開；剛編輯存檔的那題保持展開。
+function explInner(qid, txt, open) {
+  const edit = state.isAdmin
+    ? `<button class="expl-edit" data-expl-edit="${qid}">${txt ? '編輯' : '寫解析'}</button>` : '';
+  if (!txt) return `<div class="q-expl-label">解析${edit}</div>
+    <div class="q-expl"><span class="muted">尚未填寫</span></div>`;
+  return `<details class="q-expl-fold"${open ? ' open' : ''}>
+    <summary><span class="when-shut">顯示詳解</span><span class="when-open">隱藏詳解</span></summary>
+    ${edit ? `<div class="q-expl-label">${edit}</div>` : ''}<div class="q-expl">${md(txt)}</div></details>`;
 }
 
 function editExplanation(qid) {
@@ -2212,7 +2217,7 @@ async function saveExplanation(qid) {
     delete wrap.dataset.snapshot;
     wrap.classList.remove('editing');
     wrap.classList.toggle('is-empty', !txt);
-    wrap.innerHTML = explInner(qid, txt);
+    wrap.innerHTML = explInner(qid, txt, true);
     bindQuestionActions();
     toast(txt ? '解析已儲存' : '解析已清空');
   } catch (e) { toast(e.message, true); }
@@ -2491,6 +2496,7 @@ async function jumpToEntry(entryId, topicId, opts) {
       rvShowBack('考古題', () => { state.examKeep = true; showView('exams'); setTimeout(() => window.scrollTo(0, y), 80); }, 'exams');
     }
     showView('kb');
+    collapseAsideOnPhone();      // 手機：側欄預設展開，會把要看的條目整個蓋住
     // 同一個主題且卡片已在畫面上就不重載，免得捲動位置和收合狀態被洗掉
     const here = state.topicId === topicId && $(`.card[data-entry="${entryId}"]`);
     if (!here) await selectTopic(topicId);

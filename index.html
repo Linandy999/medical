@@ -672,6 +672,14 @@ section.cat.is-empty .cat-no{color:var(--faint)}
   color:var(--muted);margin-bottom:5px}
 .q-expl-label .expl-edit{font-size:11px;padding:1px 8px;font-weight:400}
 .q-expl{font-size:13.5px;line-height:1.75}
+.q-expl-fold>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:7px;
+  min-height:28px;font-size:13.5px;font-weight:600;color:var(--accent)}
+.q-expl-fold>summary::-webkit-details-marker{display:none}
+.q-expl-fold>summary::before{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 2px 2px 0;
+  transform:rotate(-45deg);transition:transform .15s}
+.q-expl-fold[open]>summary::before{transform:rotate(45deg)}
+.q-expl-fold[open]>summary{margin-bottom:6px}
+.q-expl-fold[open] .when-shut,.q-expl-fold:not([open]) .when-open{display:none}
 .q-expl .md p:first-child{margin-top:0}
 .q-expl-wrap textarea.expl-ta{font:inherit;font-size:13.5px;line-height:1.7;width:100%;
   color:var(--text);background:var(--panel);border:1px solid var(--border);
@@ -2405,7 +2413,7 @@ body.guest #noteNew{display:none}
 <script>
 (function () {
   var pre = document.createElement('link');
-  pre.rel = 'preload'; pre.as = 'script'; pre.href = 'app-f2167103c9b4.js';
+  pre.rel = 'preload'; pre.as = 'script'; pre.href = 'app-c7dcc0bfba70.js';
   document.head.appendChild(pre);
   var box = document.createElement('div');
   box.id = 'bootBox';
@@ -2419,7 +2427,7 @@ body.guest #noteNew{display:none}
   function fail(what, detail) {
     bar.parentNode.style.display = 'none';
     msg.innerHTML = '<b>' + what + '</b><div class="boot-detail">' + detail + '</div>'
-      + '<div class="boot-detail">網址：data-b2e6f7aa884a.json</div>'
+      + '<div class="boot-detail">網址：data-603d5c08c060.json</div>'
       + '<button class="boot-retry" onclick="location.reload()">重新載入</button>'
       + '<div class="boot-hint">若在醫院或公司網路，請換手機網路再試一次——'
       + '部分機構會擋掉 github.io。</div>';
@@ -2428,16 +2436,16 @@ body.guest #noteNew{display:none}
     window.__MEDKB__ = bundle.data;
     window.__SRC__ = bundle.src;
     var s = document.createElement('script');
-    s.src = 'app-f2167103c9b4.js';
+    s.src = 'app-c7dcc0bfba70.js';
     s.onload = function () {
       box.remove();
       // 註冊放最後：重複造訪就不必再等 2.6 MB，順便能離線看
       if (navigator.serviceWorker) navigator.serviceWorker.register('sw.js').catch(function () {});
     };
-    s.onerror = function () { fail('程式載入失敗', 'app-f2167103c9b4.js 取不到'); };
+    s.onerror = function () { fail('程式載入失敗', 'app-c7dcc0bfba70.js 取不到'); };
     document.body.appendChild(s);
   }
-  fetch('data-b2e6f7aa884a.json').then(function (r) {
+  fetch('data-603d5c08c060.json').then(function (r) {
     if (!r.ok) throw new Error('HTTP ' + r.status);
     if (!r.body || !r.body.getReader) return r.text();   // 舊瀏覽器：沒有進度就直接等
     var reader = r.body.getReader(), chunks = [], got = 0;
@@ -2458,8 +2466,8 @@ body.guest #noteNew{display:none}
     // 自己寫進快取：service worker 是在這之後才註冊的，攔不到這一次下載。
     // 不補這一手，第一次造訪的 2.6 MB 會白抓，要到第二次才進得了快取。
     if (window.caches) {
-      caches.open('medkb-b2e6f7aa884a').then(function (c) {
-        c.put('data-b2e6f7aa884a.json', new Response(text, {
+      caches.open('medkb-603d5c08c060').then(function (c) {
+        c.put('data-603d5c08c060.json', new Response(text, {
           headers: { 'Content-Type': 'application/json' } }));
       }).catch(function () {});
     }
